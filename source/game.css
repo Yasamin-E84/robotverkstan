@@ -1516,3 +1516,337 @@ dialog.courses {
   min-height: 4em;
   flex-direction: row;
 }
+
+#startGames .primary {
+  min-width: 0;
+  padding: 0.3em 0.07em;
+  font-size: 1.08em;
+  min-height: 4.7em;
+}
+#race {
+  background: linear-gradient(#ffad90, #ff8168);
+  color: #672133;
+  box-shadow: 0 0.18em #d8544e;
+}
+#parkPanel #powers button {
+  min-height: 2.81em;
+}
+#powers #shoot {
+  background: #ff977d;
+  box-shadow: 0 0.19em #d95355;
+  color: #632438;
+}
+#powers #grab {
+  background: #9ce4fa;
+  box-shadow: 0 0.19em #4aacc5;
+}
+#powers #grab[aria-pressed="true"] {
+  background: #147a9d;
+  color: white;
+}
+#parkPlay {
+  gap: 0.83em;
+}
+#drive {
+  width: 79%;
+}
+.racing main,
+.racing #stars,
+.racing #sky,
+.online #options,
+.online #trackMenu svg {
+  display: none;
+}
+.online #trackMenu {
+  pointer-events: none;
+}
+#rally {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --pad: max(2.4vw, env(safe-area-inset-left));
+  font-size: clamp(14px, 2.6vmin, 24px);
+}
+#dash,
+#wheelPad,
+#rocketPad,
+#ready {
+  position: absolute;
+}
+#dash,
+#wheelPad,
+#rocketPad,
+.stat,
+#lineup {
+  display: flex;
+  align-items: center;
+  gap: 0.56em;
+}
+#dash {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 2vh;
+  padding: 0.46em 0.7em 0.88em;
+  background: #ffffffee;
+  border-radius: 1.45em;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+#trackMenu {
+  font-size: 0.92em;
+  background: #def5fa;
+  min-height: 2.6em;
+  padding: 0 0.87em;
+}
+.stat {
+  gap: 0.23em;
+  font: 700 1.08em Round;
+  padding: 0 0.29em;
+}
+.stat svg {
+  width: 1.36em;
+  height: 1.36em;
+}
+.stat .trophy,
+.reward .trophy {
+  fill: #ffcd42;
+  color: #d7800c;
+}
+#distance {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 0.28em;
+  height: 0.35em;
+  background: #c7dae8;
+  border-radius: 1em;
+}
+#meter {
+  height: 100%;
+  border-radius: 1em;
+  background: #00b29c;
+}
+#markers i {
+  position: absolute;
+  top: -0.23em;
+  width: 0.77em;
+  height: 0.77em;
+  background: #ff764c;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+#wheelPad,
+#rocketPad {
+  bottom: max(3.8vh, env(safe-area-inset-bottom));
+  gap: 0.8em;
+}
+#wheelPad {
+  left: var(--pad);
+}
+#rocketPad {
+  right: var(--pad);
+}
+#wheelPad button,
+#rocketPad button {
+  background: #fffffff5;
+  border: 0.15em solid #fff;
+  min-height: 0;
+  width: clamp(64px, 11.5vmin, 120px);
+  height: clamp(65px, 11.5vmin, 120px);
+  border-radius: 34%;
+  box-shadow:
+    0 0.26em 0 #25476d91,
+    0 0.34em 0.85em #19396045;
+  touch-action: none;
+  flex-direction: column;
+  padding: 0;
+  gap: 0.1em;
+  font-size: 1em;
+}
+#wheelPad svg {
+  width: 2.45em;
+  height: 2.45em;
+  fill: #4fccc0;
+}
+#rocketPad svg {
+  width: 1.65em;
+  height: 1.65em;
+}
+#rocketPad #raceJump {
+  background: #8bf4e3;
+}
+#rocketPad #turbo {
+  background: linear-gradient(
+    to top,
+    #ffcc42 var(--amount),
+    #e4edf4 var(--amount)
+  );
+}
+#rocketPad .bolt {
+  fill: #fff8d3;
+}
+#rocketPad #turbo.boost {
+  box-shadow:
+    0 0 0 0.24em #4bf9fa,
+    0 0 2em #4bf9fa;
+}
+#ready {
+  left: 50%;
+  top: 67%;
+  transform: translate(-50%, -50%);
+  font-size: 1.45em;
+  padding: 0 1.5em;
+  opacity: 1;
+}
+#tracks,
+#friends {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7em;
+}
+#tracks button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.74em 0.16em;
+  background: var(--track);
+  border-bottom: 0.25em solid #12395925;
+  min-width: 0;
+}
+#tracks button svg {
+  height: 2.22em;
+  width: 2.22em;
+}
+#tracks strong {
+  font: 700 1.14em Round;
+}
+#tracks small {
+  font: 0.88em Body;
+}
+#friends button {
+  font-size: 1.05em;
+  padding: 0.48em 0.21em;
+}
+#roomCode,
+#codeInput {
+  font: 700 2.05em Round;
+  letter-spacing: 0.12em;
+  color: #005d6a;
+  background: #def7f2;
+  padding: 0.37em;
+  border-radius: 0.56em;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  border: 0;
+}
+#lineup {
+  justify-content: center;
+}
+#launch:disabled,
+#raceAgain:disabled {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+@media (max-aspect-ratio: 1/1) {
+  #startGames .primary {
+    font-size: 1.08em;
+    min-height: 4.55em;
+  }
+  #drive {
+    max-width: 18vh;
+  }
+  #wheelPad,
+  #rocketPad {
+    gap: 0.42em;
+  }
+}
+@media (max-width: 720px) {
+  #dash {
+    top: calc(var(--top) + 2px);
+    font-size: 13px;
+  }
+  #startGames .primary {
+    font-size: 1em;
+  }
+  #startGames {
+    gap: 0.34em;
+  }
+  #tracks strong {
+    font-size: 0.97em;
+  }
+  #friends button {
+    font-size: 0.93em;
+  }
+  #parkPanel #powers button {
+    padding: 0.21em;
+    font-size: 1.05em;
+  }
+  #wheelPad button,
+  #rocketPad button {
+    width: min(17vw, 70px);
+    height: min(17vw, 70px);
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #trackMenu span {
+    display: none;
+  }
+  #dash {
+    top: 2vh;
+    padding: 0.23em 0.34em 0.7em;
+  }
+  #startGames .primary {
+    font-size: 1em;
+    min-height: 3.5em;
+  }
+  #parkPanel #powers button {
+    min-height: 2.37em;
+  }
+  #parkPanel #parkPlay {
+    gap: 0.45em;
+  }
+}
+
+.racerDot {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+}
+#speedometer {
+  position: absolute;
+  bottom: 14.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #122541b8;
+  border-radius: 2em;
+  color: white;
+  font-size: 0.87em;
+  padding: 0.3em 0.91em;
+}
+#velocity {
+  font: 700 1.35em Round;
+}
+#rally.faster #speedometer {
+  background: #136669;
+  color: #fff797;
+}
+body:not(.quiet) #rally.faster {
+  box-shadow: inset 0 0 4vw #52fff8a3;
+}
+@media (max-aspect-ratio: 1/1) {
+  #speedometer {
+    bottom: 12%;
+  }
+}
+@media (max-width: 500px) {
+  #speedometer {
+    bottom: 10.5%;
+  }
+  #lineup {
+    gap: 0;
+  }
+  #lineup svg {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { createRace, tracks } from "./race.js";
 import * as T from "three";
 import { playground } from "./park.js";
 import { group, lights, robot, platform, shadow, shades } from "./models.js";
@@ -108,6 +109,78 @@ function sound(notes = [440], duration = 0.099) {
     });
   } catch {}
 }
+// Short synthesized effects. A brief cooldown keeps impacts from piling up.
+const fxLast = new Map();
+function effect(kind) {
+  if (mute) return;
+  const now = performance.now(),
+    gap = kind === "impact" ? 170 : kind === "roll" ? 260 : 58;
+  if (now - (fxLast.get(kind) ?? -1000) < gap) return;
+  fxLast.set(kind, now);
+  try {
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    function glide(hz, end, duration, vol = 0.036, delay = 0, type = "sine") {
+      let o = ctx.createOscillator(),
+        v = ctx.createGain(),
+        t = ctx.currentTime + delay;
+      o.type = type;
+      o.frequency.setValueAtTime(hz, t);
+      o.frequency.exponentialRampToValueAtTime(end, t + duration);
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.exponentialRampToValueAtTime(vol, t + 0.009);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      o.connect(v).connect(ctx.destination);
+      voices.add(o);
+      o.onended = () => voices.delete(o);
+      o.start(t);
+      o.stop(t + duration + 0.02);
+    }
+    switch (kind) {
+      case "turbo":
+        glide(112, 777, 0.76, 0.039, 0, "triangle");
+        glide(145, 942, 0.57, 0.029, 0.111);
+        break;
+      case "start":
+        glide(161, 521, 0.72, 0.038, 0, "triangle");
+        glide(523, 1047, 0.43, 0.043);
+        break;
+      case "jump":
+        glide(210, 886, 0.47, 0.041);
+        break;
+      case "star":
+        glide(748, 840, 0.18, 0.032);
+        glide(1047, 1319, 0.22, 0.035, 0.076);
+        break;
+      case "steer":
+        glide(363, 222, 0.134, 0.02);
+        break;
+      case "bump":
+      case "land":
+        glide(129, 49, 0.246, 0.052, 0, "triangle");
+        break;
+      case "kick":
+        glide(223, 46, 0.241, 0.093);
+        glide(560, 107, 0.113, 0.033, 0, "triangle");
+        break;
+      case "grab":
+        glide(228, 512, 0.28, 0.054);
+        glide(520, 730, 0.148, 0.033, 0.093);
+        break;
+      case "place":
+        glide(436, 218, 0.157, 0.047, 0, "triangle");
+        glide(309, 197, 0.147, 0.028);
+        break;
+      case "roll":
+        glide(119, 146, 0.36, 0.012);
+        break;
+      case "impact":
+        glide(344, 172, 0.086, 0.035, 0, "triangle");
+        break;
+    }
+  } catch {}
+}
+
 for (let tag of all("i[data-i]")) tag.outerHTML = icon(tag.dataset.i);
 const canvas = $("#world"),
   dialog = $("#dialog");
@@ -151,6 +224,21 @@ let player,
   done = false;
 const thumbs = new Map();
 function layout() {
+  if (race) {
+    let w = innerWidth,
+      h = innerHeight,
+      r = Math.min(devicePixelRatio || 1, 1.6, Math.sqrt(1520000 / (w * h)));
+    Object.assign(canvas.style, {
+      left: "0",
+      top: "0",
+      width: w + "px",
+      height: h + "px",
+    });
+    renderer.setSize(Math.round(w * r), Math.round(h * r), false);
+    race.resize(w, h);
+    dirty = true;
+    return;
+  }
   const rect = by("viewport").getBoundingClientRect();
   let w = Math.max(1, rect.width),
     h = Math.max(1, rect.height),
@@ -501,7 +589,10 @@ dialog.addEventListener("click", (e) => {
   }
 });
 dialog.addEventListener("close", () => {
+  if (!dialog.open && online?.phase === "lobby") leaveRoom();
   if (done && (board || mission) && !dialog.open) openWorkshop();
+  if (race && !race.running() && by("ready").hidden && !dialog.open)
+    openWorkshop();
 });
 function options() {
   popup(
@@ -535,7 +626,7 @@ function options() {
   tap("help", () => {
     popup(
       "Så spelar du",
-      '<p>Spara dina robotar i garaget högst upp.</p><p>Välj en del och en färg. Glasögon har en egen färg. Välj första bilden för att ta av dem. Ta bort bocken vid ”Hela roboten” för att måla en del i taget.</p><p>Dra med fingret för att vrida roboten. Välj Stjärnjakt, Hjälp djur eller Lekpark.</p><p>I Hjälp djur hämtar du mat, matar djuret och visar vägen till det röda huset. Tryck i gräset eller använd pilarna. Alla djur du hjälpt kan dansa med dig!</p><p>Samla alla stjärnor! Tryck på en ruta eller använd pilarna. Den blå knappen höjer bron. Nycklar öppnar lås med samma form.</p><p>Välj Koda för att lägga flera pilar i rad och tryck på Kör. Tryck på stjärnan högst upp för att välja bana.</p><button id="ok" class="primary">Okej</button>',
+      '<p>Spara dina robotar i garaget högst upp.</p><p>Välj en del och en färg. Glasögon har en egen färg. Välj första bilden för att ta av dem. Ta bort bocken vid ”Hela roboten” för att måla en del i taget.</p><p>Dra med fingret för att vrida roboten. Välj Stjärnjakt, Hjälp djur, Lekpark eller Rally. I rallyt styr du med pilarna. Hoppa över hindren och tryck på Turbo för att få fart!</p><p>I Hjälp djur hämtar du mat, matar djuret och visar vägen till det röda huset. Tryck i gräset eller använd pilarna. Alla djur du hjälpt kan dansa med dig!</p><p>Samla alla stjärnor! Tryck på en ruta eller använd pilarna. Den blå knappen höjer bron. Nycklar öppnar lås med samma form.</p><p>Välj Koda för att lägga flera pilar i rad och tryck på Kör. Tryck på stjärnan högst upp för att välja bana.</p><button id="ok" class="primary">Okej</button>',
     );
     tap("ok", dismiss);
   });
@@ -706,11 +797,13 @@ tap("go", () => {
 });
 tap("back", openWorkshop);
 tap("restart", () => start(level));
-let modified = false,
+let saveAfterBuild = false,
+  modified = false,
   park = null,
   parkEditing = false,
   parkMode = "",
   parkAir = 0,
+  parkGrip = 0,
   tipTimer = 0;
 const areas = ["Lekpark", "Dominobana", "Fotboll", "Tom plan", "Min bana"];
 const layoutKey = "robotverkstan-playground-v1";
@@ -740,7 +833,7 @@ try {
     savedPark = data;
 } catch {}
 const gear = ["ball", "block", "domino", "erase"];
-const driveTip = "Tryck dit du vill gå. Dra och släpp för att kasta.";
+const driveTip = "Tryck för att köra. Lyft en sak eller skjut på mål!";
 const tips = {
   ball: "Tryck på planen för att lägga ut bollar.",
   block: "Tryck på en kloss för att bygga ett torn.",
@@ -757,11 +850,40 @@ function parkMessage(text, temporary = false) {
     );
 }
 function parkNotify(event, value) {
+  if (event === "handsFull")
+    parkMessage("Sätt ner saken först. Tryck på Släpp.");
+  if (event === "queue" && !value && saveAfterBuild) {
+    saveAfterBuild = false;
+    editPark(false);
+    return;
+  }
+  if (event === "queue")
+    parkMessage(
+      saveAfterBuild
+        ? "Bygger klart …"
+        : value
+          ? "Hämtar och bygger … " + value + " kvar"
+          : tips[parkMode],
+    );
+  if (event === "grip" || event === "reset") {
+    const phase = event === "reset" ? "idle" : value;
+    press(by("grab"), phase === "hold" || phase === "choose");
+    by("grab").querySelector("span").textContent =
+      phase === "hold" ? "Släpp" : phase === "choose" ? "Avbryt" : "Lyft";
+    const messages = {
+      choose: "Tryck på en sak som roboten ska lyfta.",
+      hold: "Tryck där du vill sätta ner den.",
+      fetch: "Här kommer roboten!",
+      shoot: "Siktar på mål …",
+      idle: driveTip,
+    };
+    parkMessage(messages[phase]);
+  }
   if (event === "mag" || event === "reset") {
     let on = event === "mag" && value;
     press(by("pull"), on);
-    by("pull").querySelector("span").textContent = on ? "Skjut!" : "Magnet";
-    if (on) parkMessage("Tryck på Skjut för att skicka iväg sakerna.");
+    by("pull").querySelector("span").textContent = on ? "Puff!" : "Magnet";
+    if (on) parkMessage("Tryck på Puff för att skicka iväg sakerna.");
     else parkMessage(parkEditing ? tips[parkMode] : driveTip);
   }
   if (event === "score" || event === "reset") {
@@ -786,7 +908,7 @@ function openPark() {
   by("parkPanel").hidden = false;
   parkAir = 0;
   turntable.scale.setScalar(0.447);
-  park = playground(scene, turntable, ids, parkNotify, sound);
+  park = playground(scene, turntable, ids, parkNotify, sound, effect);
   switchPark(0, false);
   layout();
   sound([392, 523, 659]);
@@ -799,6 +921,11 @@ function selectTool(kind) {
   dirty = true;
 }
 function editPark(active) {
+  if (park.busy()) {
+    if (parkEditing) saveAfterBuild = true;
+    parkMessage(parkEditing ? "Bygger klart …" : "Sätt ner saken först.");
+    return;
+  }
   let saved = false;
   if (!active && parkEditing && modified) {
     savedPark = park.snapshot();
@@ -820,13 +947,14 @@ function editPark(active) {
   if (saved) parkMessage("Sparad som Min bana!", true);
 }
 function switchPark(i, reset = true) {
+  saveAfterBuild = false;
   if (dialog.open) dismiss();
   modified = false;
   if (reset) park.reset(i, savedPark);
   set("parkName", areas[i]);
   editPark(i === 3);
   if (i === 1) parkMessage("Kör rakt ner för att välta brickorna.");
-  if (i === 2) parkMessage("Sikta på målet och knuffa in bollen!");
+  if (i === 2) parkMessage("Tryck på Skjut så hämtar roboten en boll!");
   dirty = true;
 }
 tap("park", openPark);
@@ -851,10 +979,12 @@ tap("layouts", () => {
 tap("parkHelp", () => {
   popup(
     "Lekparken",
-    '<p>Tryck dit roboten ska gå eller håll in en pil. Dra snabbt i en sak och släpp för att kasta den.</p><p>Tryck på Magnet för att dra till dig saker. Tryck på Skjut för att skicka iväg dem igen.</p><p>Välj Bygg och tryck på planen för att lägga ut saker. Tryck på Kör när du är klar.</p><p>Välj en ny lekplats med de fyra rutorna. Återställ bygger upp den igen. När du bygger och väljer Kör sparas ditt senaste bygge som Min bana.</p><button id="resumePark" class="primary">Fortsätt</button>',
+    '<p>Tryck dit roboten ska gå eller håll in en pil. Dra snabbt i en sak och släpp för att kasta den.</p><p>Tryck på Magnet för att dra till dig saker. Tryck på Puff för att skicka iväg dem igen.</p><p>Skjut hämtar en boll och skjuter på mål. Välj Lyft, tryck på en sak och sedan där du vill sätta ner den. Du kan också köra med pilarna och trycka på Släpp.</p><p>Välj Bygg och tryck på planen så hämtar roboten en sak från den turkosa plattan. Du kan välja flera platser i rad. Tryck på Kör när du är klar.</p><p>Välj en ny lekplats med de fyra rutorna. Återställ bygger upp den igen. När du bygger och väljer Kör sparas ditt senaste bygge som Min bana.</p><button id="resumePark" class="primary">Fortsätt</button>',
   );
   tap("resumePark", dismiss);
 });
+tap("shoot", () => park.shoot());
+tap("grab", () => park.grab());
 tap("leap", () => park.jump());
 tap("pull", () => park.pulse());
 gear.forEach((kind, i) => {
@@ -926,10 +1056,404 @@ function updatePark(dt) {
   const state = park.update(dt, quiet);
   desired = state.heading;
   parkAir = state.air;
+  parkGrip = state.grip;
+  if (state.auto) angle = desired;
   return state.q;
 }
 
-function common(playing) {
+let race = null;
+const timesKey = "robotverkstan-races-1";
+const records = tracks.map(() => 0);
+try {
+  const list = JSON.parse(localStorage.getItem(timesKey));
+  records.forEach((_, i) => {
+    if (Number.isFinite(list?.[i]) && list[i] > 0) records[i] = list[i];
+  });
+} catch {}
+const seconds = (n) => n.toFixed(1).replace(".", ",") + " s";
+let online = null;
+const address =
+  "wss://robotverkstan-rally-84.pwvzvxulmp0yw4u-ov3ihdw92l2.workers.dev/race/";
+function leaveRoom() {
+  if (!online) return;
+  const n = online;
+  online = null;
+  clearInterval(n.clock);
+  clearTimeout(n.timeout);
+  clearInterval(n.ping);
+  n.socket?.close();
+  document.body.classList.remove("online");
+  by("markers").replaceChildren();
+}
+function roomError(why) {
+  leaveRoom();
+  openWorkshop();
+  popup(
+    "Robotrally",
+    "<p>" + why + '</p><button id="retry" class="primary">Till rallyt</button>',
+  );
+  tap("retry", chooseTrack);
+}
+function enterCode() {
+  popup(
+    "Gå med",
+    '<p>Skriv koden från din kompis.</p><input id="codeInput" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Rumskod"><button id="joinNow" class="primary">Gå med</button><p id="badCode"></p>',
+  );
+  const field = by("codeInput");
+  field.focus();
+  field.oninput = () => {
+    field.value = field.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  };
+  field.onkeydown = (e) => {
+    if (e.key === "Enter") by("joinNow").click();
+  };
+  tap("joinNow", () => {
+    if (/^[A-HJ-NP-Z2-9]{6}$/.test(field.value)) connectRoom(null, field.value);
+    else set("badCode", "Kolla koden. Den har sex tecken.");
+  });
+}
+function connectRoom(track, code) {
+  sound([]);
+  leaveRoom();
+  if (!code) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    code = Array.from(
+      crypto.getRandomValues(new Uint8Array(6)),
+      (n) => chars[n % 32],
+    ).join("");
+  }
+  const n = (online = {
+    team: [],
+    code,
+    phase: "lobby",
+    placements: {},
+    color(p) {
+      return p.color;
+    },
+    markers(rivals, length) {
+      for (const r of rivals) {
+        let mark = by("marker" + r.id);
+        if (mark) {
+          mark.hidden = r.left;
+          mark.style.left = Math.min(100, (r.dist * 100) / length) + "%";
+        }
+      }
+    },
+    grid(p) {
+      return (n.team.indexOf(p) - (n.team.length - 1) / 2) * 2.68;
+    },
+    send(a) {
+      if (n.socket?.readyState === 1) n.socket.send(JSON.stringify(a));
+    },
+  });
+  popup("Kompisrally", "<p>Ansluter …</p>");
+  const failed = () => {
+    if (n === online)
+      roomError("Kontakten med rummet bröts. Prova igen eller kör själv.");
+  };
+  n.timeout = setTimeout(failed, 10000);
+  const socket = (n.socket = new WebSocket(
+    address +
+      code +
+      "?bot=" +
+      ids.join("") +
+      paint.join("") +
+      (track === null ? "" : "&track=" + track),
+  ));
+  socket.onclose = failed;
+  socket.onmessage = (e) => {
+    if (n !== online) return;
+    const m = JSON.parse(e.data);
+    if (m.type === "error") {
+      roomError(
+        m.why === "missing"
+          ? "Hittar inte rummet. Kolla koden."
+          : m.why === "running"
+            ? "Loppet har redan startat."
+            : "Rummet är fullt. Prova ett nytt rum.",
+      );
+      return;
+    }
+    if (m.type === "hi") {
+      clearTimeout(n.timeout);
+      n.id = m.id;
+      n.timeout = setTimeout(() => {
+        if (n === online)
+          roomError("Rummet stängdes. Skapa ett nytt rum för att köra.");
+      }, 600000);
+      n.ping = setInterval(() => {
+        if (n.phase === "lobby") {
+          n.pingAt = performance.now();
+          n.send(["ping"]);
+        }
+      }, 3000);
+      return;
+    }
+    if (m.type === "pong") {
+      n.latency = (performance.now() - n.pingAt) / 2;
+      return;
+    }
+    if (m.type === "room") {
+      n.team = m.team;
+      n.track = m.track;
+      n.team.forEach(
+        (p, i) => (p.color = ["#f35948", "#208ee7", "#934adc", "#18915c"][i]),
+      );
+      const host = n.team[0].id === n.id;
+      popup(
+        "Kompisrally",
+        "<p>" +
+          tracks[n.track].name +
+          " · " +
+          n.team.length +
+          ' av 4</p><p>Rumskod</p><strong id="roomCode">' +
+          code +
+          '</strong><div id="lineup">' +
+          m.team
+            .map(
+              (p, i) =>
+                '<span class="stat"><i class="racerDot" style="background:' +
+                p.color +
+                '"></i>' +
+                icon("logo") +
+                (p.id === n.id ? "Du" : "R" + (i + 1)) +
+                "</span>",
+            )
+            .join("") +
+          "</div>" +
+          (host
+            ? '<p>Ge koden till dina kompisar. De väljer Rally och Gå med.</p><button id="launch" class="primary" ' +
+              (m.team.length < 2 ? "disabled" : "") +
+              ">Starta loppet</button>"
+            : "<p>Vänta på att din kompis startar loppet.</p>") +
+          '<button class="soft" id="exitRoom">Lämna rummet</button>',
+      );
+      if (host) tap("launch", () => n.send(["go"]));
+      tap("exitRoom", openWorkshop);
+      return;
+    }
+    if (m.type === "go") {
+      n.phase = "count";
+      n.placements = {};
+      n.result = null;
+      clearTimeout(n.timeout);
+      clearInterval(n.clock);
+      const zero =
+        performance.now() + m.start - m.now - Math.min(220, n.latency || 0);
+      startRace(n.track, n);
+      by("markers").innerHTML = n.team
+        .filter((p) => p.id !== n.id)
+        .map(
+          (p) =>
+            '<i id="marker' +
+            p.id +
+            '" style="background:' +
+            p.color +
+            '"></i>',
+        )
+        .join("");
+      by("ready").disabled = true;
+      function tick() {
+        let t = Math.ceil((zero - performance.now()) / 1000);
+        set("ready", Math.min(3, t));
+        if (t <= 0) {
+          clearInterval(n.clock);
+          n.phase = "run";
+          by("ready").disabled = false;
+          goRace();
+          n.frame = zero;
+        }
+      }
+      n.clock = setInterval(tick, 40);
+      tick();
+      return;
+    }
+    if (m.type === "move") race?.receive(m.id, m.a);
+    if (m.type === "finish") {
+      n.placements[m.id] = m.place;
+      liveResult();
+    }
+    if (m.type === "left") {
+      race?.leave(m.id);
+      n.team = n.team.filter((p) => p.id !== m.id);
+      liveResult();
+    }
+  };
+}
+function liveResult() {
+  const n = online;
+  if (!n?.result || !n.placements[n.id]) return;
+  clearTimeout(n.timeout);
+  const result = n.result;
+  if (n.phase !== "results") {
+    n.phase = "results";
+    raceResult({ ...result, lastPlace: n.placements[n.id] });
+  }
+  const host = n.team[0].id === n.id,
+    done = n.team.every((p) => n.placements[p.id]);
+  const el = by("raceAgain");
+  if (!el) return;
+  el.disabled = !done || !host || n.team.length < 2;
+  el.textContent =
+    n.team.length < 2
+      ? "Bara du är kvar"
+      : !done
+        ? "Väntar på kompisar …"
+        : host
+          ? "Kör igen"
+          : "Väntar på nytt lopp …";
+  el.onclick = () => n.send(["go"]);
+}
+function finishLine(result) {
+  if (!online) return raceResult(result);
+  const n = online;
+  n.result = result;
+  const final = [tracks[n.track].length, 0, 0, 0, 0];
+  n.timeout = setTimeout(() => {
+    if (online === n) roomError("Kunde inte hämta resultatet.");
+  }, 8000);
+  if (!n.placements[n.id])
+    setTimeout(() => {
+      if (online === n && n.result === result) n.send(final);
+    }, 250);
+  liveResult();
+}
+function chooseTrack(friends = false) {
+  leaveRoom();
+  friends = friends === true;
+  popup(
+    friends ? "Välj bana för rummet" : "Robotrally",
+    '<div id="tracks"></div>' +
+      (friends
+        ? "<p>Välj en bana så får du en rumskod att dela med dina kompisar.</p>"
+        : '<p>Välj en bana för att köra själv. Styr med pilarna. Hoppa över hinder och kör på turkosa pilar för turbo!</p><div id="friends"><button class="primary" id="host">' +
+          icon("flag") +
+          'Skapa rum</button><button class="soft" id="join">Gå med</button></div><small>Spela tillsammans · 2–4 spelare</small>'),
+  );
+  if (!friends) {
+    tap("host", () => chooseTrack(true));
+    tap("join", enterCode);
+  }
+  tracks.forEach((track, i) => {
+    const b = makeButton(
+      "tracks",
+      track.name,
+      icon(track.icon) +
+        "<strong>" +
+        track.name +
+        "</strong><small>" +
+        (records[i] ? "Bäst " + seconds(records[i]) : track.length + " m") +
+        "</small>",
+      () => (friends ? connectRoom(i) : startRace(i)),
+    );
+    b.style.setProperty(
+      "--track",
+      ["#c3f2c8", "#cff0ff", "#ffe5b1", "#f2dafa"][i],
+    );
+  });
+}
+
+function drawRace(place, stars, fraction, charge, boost, speed = 0) {
+  set("velocity", Math.round(speed * 3.6));
+  by("rally").classList.toggle("faster", boost > 0);
+  set("positionText", place + " / " + (online?.total || 3));
+  set("collected", stars);
+  by("meter").style.width = Math.min(100, fraction * 100) + "%";
+  by("turbo").style.setProperty("--amount", 100 * (1 - charge / 5) + "%");
+  by("turbo").classList.toggle("charging", charge > 0);
+  by("turbo").classList.toggle("boost", boost > 0);
+  by("turbo").setAttribute("aria-disabled", String(charge > 0));
+}
+function raceResult({ index, lastPlace, score, elapsed }) {
+  const best = !records[index] || elapsed < records[index];
+  if (best) {
+    records[index] = elapsed;
+    try {
+      localStorage.setItem(timesKey, JSON.stringify(records));
+    } catch {}
+  }
+  sound([523, 659, 784, 1047], 0.169);
+  popup(
+    lastPlace === 1 ? "Du vann!" : "I mål!",
+    '<div class="reward">' +
+      icon("trophy") +
+      "</div><p>" +
+      tracks[index].name +
+      " · Plats " +
+      lastPlace +
+      " av " +
+      (online?.total || 3) +
+      "</p><p>" +
+      seconds(elapsed) +
+      " · " +
+      score +
+      " " +
+      (score === 1 ? "stjärna" : "stjärnor") +
+      "</p><p>" +
+      (best ? "Nytt rekord!" : "Bästa tid " + seconds(records[index])) +
+      '</p><button id="raceAgain" class="primary">' +
+      icon("redo") +
+      'Kör igen</button><button id="raceOther" class="soft">' +
+      icon("map") +
+      'Välj bana</button><button id="raceOut" class="soft">Till verkstan</button>',
+  );
+  tap("raceAgain", () => startRace(index));
+  tap("raceOther", chooseTrack);
+  tap("raceOut", openWorkshop);
+}
+function startRace(i, net = null) {
+  common(true, net);
+  sound([]);
+  by("ready").disabled = false;
+  by("ready").innerHTML = icon("flag") + "Starta!";
+  if (net) {
+    net.total = net.team.length;
+    document.body.classList.add("online");
+  }
+  by("play").hidden = true;
+  by("rally").hidden = false;
+  document.body.classList.add("racing");
+  by("ready").hidden = false;
+  race = createRace(i, ids, paint, effect, drawRace, finishLine, net);
+  set("trackName", tracks[i].name);
+  drawRace(net ? 1 : 3, 0, 0, 0, 0);
+  layout();
+  dirty = true;
+}
+function goRace() {
+  if (!race || by("ready").hidden || by("ready").disabled) return;
+  by("ready").hidden = true;
+  race.start();
+  dirty = true;
+}
+tap("race", chooseTrack);
+tap("trackMenu", chooseTrack);
+tap("ready", goRace);
+tap("speedLeft", () => race?.steer(-1));
+tap("speedRight", () => race?.steer(1));
+tap("raceJump", () => race?.jump());
+tap("turbo", () => race?.turbo());
+function drawCircuit(dt) {
+  if (online?.phase === "run" && online.frame) {
+    const now = performance.now();
+    let time = Math.min(2, (now - online.frame) / 1000);
+    online.frame = now;
+    while (time > 0 && race.running()) {
+      race.update(Math.min(time, 1 / 50), quiet);
+      time -= 1 / 50;
+    }
+  } else if (!dialog.open) race.update(dt, quiet);
+  renderer.render(race.scene, race.camera);
+}
+
+function common(playing, net) {
+  if (!net) leaveRoom();
+  if (race) {
+    race.dispose();
+    race = null;
+    by("rally").hidden = true;
+    document.body.classList.remove("racing");
+  }
   if (park) {
     clearDrive();
     park.dispose();
@@ -1114,6 +1638,35 @@ tap("hint", () => {
 });
 document.addEventListener("keydown", (e) => {
   if (dialog.open || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (race) {
+    if (e.key === "Escape") {
+      openWorkshop();
+      return;
+    }
+    if (
+      [
+        "ArrowRight",
+        "ArrowLeft",
+        "ArrowUp",
+        "Space",
+        "ShiftLeft",
+        "ShiftRight",
+        "Enter",
+      ].includes(e.code)
+    ) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!by("ready").hidden) {
+        goRace();
+        return;
+      }
+      if (e.code === "ArrowLeft") race.steer(-1);
+      else if (e.code === "ArrowRight") race.steer(1);
+      else if (e.code.startsWith("Shift")) race.turbo();
+      else race.jump();
+    }
+    return;
+  }
   let i = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].indexOf(e.key);
   if (i >= 0) {
     e.preventDefault();
@@ -1146,6 +1699,10 @@ function hit(e, objects) {
 canvas.onpointerdown = (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
+  if (race) {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    return;
+  }
   if (park) {
     drag = { id: e.pointerId };
     parkPoint(e, true);
@@ -1160,7 +1717,7 @@ canvas.onpointerdown = (e) => {
   };
 };
 canvas.onpointermove = (e) => {
-  if (!drag || drag.id !== e.pointerId) return;
+  if (!drag || drag.id !== e.pointerId || race) return;
   if (park) {
     parkPoint(e, false);
     return;
@@ -1178,6 +1735,14 @@ canvas.onpointercancel = () => {
 };
 canvas.onpointerup = (e) => {
   if (!drag || drag.id !== e.pointerId) return;
+  if (race) {
+    let dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    drag = null;
+    if (dy < -32 && Math.abs(dy) > Math.abs(dx)) race.jump();
+    else if (Math.abs(dx) > 26) race.steer(Math.sign(dx));
+    return;
+  }
   if (park) {
     park.release();
     drag = null;
@@ -1230,6 +1795,10 @@ function pose(q, dt) {
   let sway = dance * Math.sin(5 * Math.PI * p),
     walk = motion || mission || park ? Math.sin(q * 2 * Math.PI) : 0;
   let lift = motion || mission || park ? Math.sin(q * Math.PI) * 0.32 : 0;
+  if (player.wheels.length) {
+    walk = 0;
+    lift = 0;
+  }
   let amount = quiet ? 0.19 : 1;
   if (!board) {
     cam.zoom = 1 - bounce * 0.14 * amount;
@@ -1281,8 +1850,22 @@ function pose(q, dt) {
       amount * (bounce * 0.42 * sign - walk * sign * 0.65 + sway * sign * 0.42);
     eyes[i].scale.y = !quiet && !board && t % 5.2 > 5.046 ? 0.13 : 1;
   }
-  for (let wheel of wheels)
-    if (motion || mission || park) wheel.rotation.x = 8 * q;
+  if (wheels.length && (board || mission || park)) {
+    const pos = turntable.position;
+    if (player.lastPos) {
+      const dist = pos.distanceTo(player.lastPos);
+      for (const wheel of wheels)
+        wheel.rotation.x += dist / (turntable.scale.x * 0.54);
+      player.lastPos.copy(pos);
+    } else player.lastPos = pos.clone();
+  }
+  if (park && parkGrip > 0) {
+    for (let i = 0; i < 2; i++) {
+      arms[i].rotation.x = -parkGrip * 1.4;
+      arms[i].rotation.z = (i ? -1 : 1) * 0.095 * parkGrip;
+      elbows[i].rotation.x = -0.33 * parkGrip;
+    }
+  }
   if (park) {
     footShade.visible = false;
     for (let i = 0; i < 2; i++)
@@ -1301,6 +1884,13 @@ function frame(ms) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
   let delta = (ms - previous) / 1000;
+  if (race) {
+    if (!dirty && (dialog.open || !race.running() || delta < 1 / 58)) return;
+    previous = ms;
+    drawCircuit(Math.min(delta, 0.091));
+    dirty = false;
+    return;
+  }
   const idle =
     !park &&
     !mission?.busy() &&

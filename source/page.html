@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Robotverkstan</title>
-<meta name="description" content="Bygg en egen robot, lek i parken, samla stjärnor, hjälp djuren hem och ordna en dansfest. Ett 3D-spel på svenska.">
+<meta name="description" content="Bygg en egen robot, kör robotrally, lek i parken, samla stjärnor, hjälp djuren hem och ordna en dansfest. Ett 3D-spel på svenska.">
 <meta name="theme-color" content="#9ee2f7">
 <link rel="icon" href="data:,">
 <style>/*CSS*/</style>
@@ -42,14 +42,14 @@
 <div id="parts"></div>
 <div class="row"><h3 id="paintLabel">Färg</h3><button id="link" aria-pressed="true"><i data-i="check"></i>Hela roboten</button></div>
 <div id="colors"></div>
-<div id="startGames"><button class="primary" id="go"><i data-i="star"></i>Stjärnjakt</button><button class="primary" id="animals"><i data-i="paw"></i>Hjälp djur</button><button class="primary" id="park"><i data-i="blocks"></i>Lekpark</button></div>
+<div id="startGames"><button class="primary" id="go"><i data-i="star"></i>Stjärnjakt</button><button class="primary" id="animals"><i data-i="paw"></i>Hjälp djur</button><button class="primary" id="park"><i data-i="blocks"></i>Lekpark</button><button class="primary" id="race"><i data-i="flag"></i>Rally</button></div>
 </section>
 <section id="parkPanel" class="panel" hidden>
  <div class="row"><button id="layouts" class="mini" aria-label="Välj lekplats"><i data-i="grid"></i></button><h2 id="parkName">Lekpark</h2><span id="scoreBall"><i data-i="goal"></i><span id="goals">0</span></span></div>
  <div id="parkTip" aria-live="polite"></div>
  <div id="parkPlay">
  <div id="drive"></div>
- <div id="powers"><button id="leap"><i data-i="jump"></i>Hoppa</button><button id="pull" aria-pressed="false"><i data-i="magnet"></i><span>Magnet</span></button></div>
+ <div id="powers"><button id="shoot"><i data-i="shoot"></i>Skjut</button><button id="grab" aria-pressed="false"><i data-i="grab"></i><span>Lyft</span></button><button id="leap"><i data-i="jump"></i>Hoppa</button><button id="pull" aria-pressed="false"><i data-i="magnet"></i><span>Magnet</span></button></div>
  </div>
  <div id="tools" hidden></div>
  <div id="parkActions"><button id="editPark"><i data-i="blocks"></i>Bygg</button><button id="rebuild"><i data-i="redo"></i>Återställ</button></div>
@@ -67,6 +67,18 @@
 </section>
 </div>
 </main>
+<section id="rally" hidden aria-label="Robotrally">
+ <div id="dash">
+ <button id="trackMenu" aria-label="Välj racerbana"><i data-i="map"></i><span id="trackName"></span></button>
+ <span class="stat"><i data-i="trophy"></i><b id="positionText"></b></span>
+ <span class="stat"><i data-i="star"></i><b id="collected"></b></span>
+ <div id="distance"><div id="meter"></div><div id="markers"></div></div>
+ </div>
+ <div id="speedometer"><b id="velocity">0</b> km/h</div><button class="primary" id="ready"><i data-i="flag"></i>Starta!</button>
+ <div id="wheelPad"><button id="speedLeft" aria-label="Styr vänster"><i data-i="west"></i></button><button id="speedRight" aria-label="Styr höger"><i data-i="east"></i></button></div>
+ <div id="rocketPad"><button id="raceJump"><i data-i="jump"></i>Hoppa</button><button id="turbo"><i data-i="bolt"></i>Turbo</button></div>
+</section>
+
 <dialog id="dialog" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" class="mini" aria-label="Stäng"><i data-i="x"></i></button></div><div id="content"></div></dialog>
 <div id="live" role="status"></div>
 <noscript>Slå på JavaScript för att spela.</noscript>

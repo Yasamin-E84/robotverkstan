@@ -102,7 +102,7 @@ function makeBall(g, color) {
   }
 }
 
-export function playground(scene, hero, ids, notify, sound) {
+export function playground(scene, hero, ids, notify, sound, effect) {
   const world = new C.World({ gravity: new V(0, -G, 0), allowSleep: true });
   world.solver.iterations = 14;
   world.broadphase = new C.SAPBroadphase(world);
@@ -165,6 +165,301 @@ export function playground(scene, hero, ids, notify, sound) {
   world.addBody(player);
   const shade = shadow(root, 0, 0.034, 0, 2.25, 1.7, 0.32);
 
+  const rolling = ids[3] === 1 || ids[3] === 3;
+  let choosing = false,
+    job = null,
+    grip = 0,
+    stride = 0,
+    queue = [];
+  const depot = group(root, -5.92, 0.045, 3.84);
+  cyl(depot, 0x1f8096, 0, 0, 0, 0.929, 0.088);
+  cyl(depot, 0x61ebe2, 0, 0.045, 0, 0.79, 0.024);
+  for (const d of [-1, 1])
+    box(
+      depot,
+      cream,
+      0,
+      0.073,
+      0,
+      d === 1 ? 0.94 : 0.21,
+      0.026,
+      d === 1 ? 0.21 : 0.94,
+      0.01,
+    );
+  depot.visible = false;
+  const busy = () => Boolean(job);
+  function setGrab(phase) {
+    choosing = phase === "choose";
+    notify("grip", phase);
+  }
+  function approach(x, z, shot = false) {
+    const p = player.position;
+    let best = Infinity,
+      goal;
+    const a = shot ? Math.atan2(-x, -4.7 - z) : Math.atan2(x - p.x, z - p.z);
+    for (let j = 0; j < 16; j++) {
+      const ang = a + ((j % 2 ? 1 : -1) * Math.ceil(j / 2) * Math.PI) / 8;
+      const tx = x - 1.24 * Math.sin(ang),
+        tz = z - 1.24 * Math.cos(ang);
+      if (Math.abs(tx) > 6.46 || Math.abs(tz) > 4.91) continue;
+      const penalty = pieces.some(
+        (o) =>
+          o !== job.toy &&
+          Math.hypot(o.body.position.x - tx, o.body.position.z - tz) < 1.14,
+      )
+        ? 25
+        : 0;
+      const cost = penalty + j * 0.25;
+      if (cost < best) {
+        best = cost;
+        goal = { x: tx, z: tz, ang };
+      }
+    }
+    return goal || { x: 0, z: 0, ang: a };
+  }
+  function freeze(toy) {
+    const b = toy.body;
+    world.removeBody(b);
+    b.velocity.setZero();
+    b.angularVelocity.setZero();
+    b.force.setZero();
+    b.torque.setZero();
+    b.wakeUp();
+  }
+  function carry(toy, to = null, shot = false) {
+    stop();
+    mag = false;
+    magnet.visible = false;
+    notify("mag", false);
+    freeze(toy);
+    job = {
+      toy,
+      to,
+      shot,
+      phase: "get",
+      clock: 0,
+      from: toy.body.position.clone(),
+    };
+    job.goal = approach(job.from.x, job.from.z, shot);
+    if (!tool) setGrab(shot ? "shoot" : "fetch");
+    if (to) mark(to);
+  }
+  function mark(to) {
+    pointer.visible = true;
+    pointer.position.set(to.x, 0.038, to.z);
+  }
+  function supply() {
+    const to = queue.shift();
+    const toy = add(
+      to.kind,
+      depot.position.x,
+      depot.position.z,
+      dims[to.kind][1] / 2 + 0.12,
+      to.theta,
+    );
+    carry(toy, to);
+    notify("modified");
+    notify("queue", queue.length + 1);
+  }
+  function build(kind, x, z) {
+    if (queue.length + pieces.length >= maximum) {
+      notify("full");
+      return;
+    }
+    x = clamp(x, -6.37, 6.37);
+    z = clamp(z, -4.85, 4.85);
+    let last = queue.at(-1) || job?.to,
+      previous = pieces.at(-1);
+    if (!last && previous)
+      last = { kind: previous.kind, ...previous.body.position };
+    let theta = 0;
+    if (kind === "domino" && last?.kind === kind) {
+      let dx = x - last.x,
+        dz = z - last.z;
+      if (Math.hypot(dx, dz) < 1.5 && Math.abs(dz) > Math.abs(dx)) {
+        theta = Math.PI / 2;
+        if (
+          !queue.length &&
+          previous?.kind === kind &&
+          pieces.at(-2)?.kind !== kind
+        ) {
+          previous.theta = theta;
+          previous.body.quaternion.setFromAxisAngle(new V(0, 1, 0), theta);
+          previous.body.aabbNeedsUpdate = true;
+        }
+      }
+    }
+    queue.push({ kind, x, z, theta });
+    if (!job) supply();
+    else notify("queue", queue.length + 1);
+  }
+  function drop(x, z) {
+    job.to = { x: clamp(x, -6.37, 6.37), z: clamp(z, -4.85, 4.85) };
+    job.goal = approach(job.to.x, job.to.z);
+    job.phase = "deliver";
+    job.clock = 0;
+    mark(job.to);
+    setGrab("fetch");
+  }
+  function grab() {
+    if (job) {
+      if (job.phase === "hold")
+        drop(job.toy.body.position.x, job.toy.body.position.z);
+      return;
+    }
+    stop();
+    mag = magnet.visible = false;
+    notify("mag", false);
+    setGrab(choosing ? "idle" : "choose");
+  }
+  function shoot() {
+    if (job) {
+      if (job.phase === "hold" && job.toy.kind === "ball") prepareShot();
+      else if (job.phase === "hold") notify("handsFull");
+      return;
+    }
+    let p = player.position;
+    const dist = (t) =>
+      Math.hypot(t.body.position.x - p.x, t.body.position.z - p.z);
+    let ball = pieces
+      .filter((t) => t.kind === "ball")
+      .sort((a, b) => dist(a) - dist(b))[0];
+    if (!ball) {
+      if (pieces.length >= maximum) {
+        notify("full");
+        return;
+      }
+      ball = add("ball", 0, 0.25, 0.61);
+    }
+    carry(ball, null, true);
+  }
+  function prepareShot() {
+    const p = player.position;
+    let x = clamp(p.x, -4.6, 4.6),
+      z = clamp(p.z, 0.9, 4.78);
+    job.goal = { x, z, ang: Math.atan2(-x, -4.78 - z) };
+    job.shot = true;
+    job.phase = "deliver";
+    job.clock = 0;
+    setGrab("shoot");
+  }
+  function height(to, toy) {
+    let [w, h, d] = dims[toy.kind];
+    if (toy.theta) [w, d] = [d, w];
+    let base = 0;
+    for (const o of pieces) {
+      if (o === toy) continue;
+      o.body.updateAABB();
+      const { lowerBound: a, upperBound: b } = o.body.aabb;
+      if (
+        to.x + w * 0.47 > a.x &&
+        to.x - w * 0.47 < b.x &&
+        to.z + d * 0.47 > a.z &&
+        to.z - d * 0.47 < b.z
+      )
+        base = Math.max(base, b.y);
+    }
+    return base + h / 2 + 0.018;
+  }
+  function putDown() {
+    const { toy, shot } = job,
+      b = toy.body,
+      r = b.position;
+    b.quaternion.setFromAxisAngle(new V(0, 1, 0), toy.theta);
+    if (shot) {
+      const dx = -r.x,
+        dz = -4.86 - r.z,
+        d = Math.hypot(dx, dz),
+        t = d / 15;
+      b.velocity.set(dx / t, Math.min(4.4, t * G * 0.45), dz / t);
+      b.angularVelocity.set(-11, 0, -3);
+      toy.cool = 0;
+      effect("kick");
+    } else effect("place");
+    b.aabbNeedsUpdate = true;
+    world.addBody(b);
+    b.wakeUp();
+    player.collisionFilterMask = -1;
+    player.aabbNeedsUpdate = true;
+    job = null;
+    pointer.visible = false;
+    grip = 0;
+    stride = 0;
+    if (queue.length) supply();
+    else if (tool) notify("queue", 0);
+    else setGrab("idle");
+  }
+  function handleJob(calm) {
+    const p = player.position,
+      j = job,
+      manual = j.phase === "hold",
+      b = j.toy.body;
+    j.clock += step;
+    let r = b.position;
+    if (!manual) {
+      player.collisionFilterMask = 0;
+      player.velocity.setZero();
+      p.y = 0.89;
+      const { x, z, ang } = j.goal,
+        dx = x - p.x,
+        dz = z - p.z,
+        dist = Math.hypot(dx, dz);
+      const speed = (rolling ? 9.3 : 7.8) * (calm ? 0.73 : 1);
+      const amt = Math.min(dist, speed * step);
+      stride = 0;
+      if (dist > 0.001) {
+        p.x += (dx * amt) / dist;
+        p.z += (dz * amt) / dist;
+        travelled += amt;
+        stride = amt / step;
+      }
+      const a = dist > 0.43 ? Math.atan2(dx, dz) : ang;
+      rotation +=
+        Math.atan2(Math.sin(a - rotation), Math.cos(a - rotation)) * 0.23;
+      if (dist > 0.01) j.clock = 0;
+    } else stride = 0;
+    const reach = j.shot && j.phase === "deliver" ? 1.29 : 1.06;
+    const hand = new V(
+      p.x + reach * Math.sin(rotation),
+      p.y + 0.18,
+      p.z + reach * Math.cos(rotation),
+    );
+    if (j.phase === "get") {
+      grip = clamp(j.clock * 4, 0, 1);
+      j.from.lerp(hand, grip, r);
+      if (grip === 1) {
+        effect("grab");
+        j.clock = 0;
+        if (j.shot) prepareShot();
+        else if (j.to) {
+          j.goal = approach(j.to.x, j.to.z);
+          j.phase = "deliver";
+        } else {
+          j.phase = "hold";
+          player.collisionFilterMask = -1;
+          setGrab("hold");
+        }
+      }
+    } else {
+      grip = 1;
+      r.copy(hand);
+      b.quaternion.setFromAxisAngle(new V(0, 1, 0), rotation + Math.PI / 2);
+      if (manual) return;
+      if (j.clock > 0.1 && !j.shot) {
+        const amount = clamp((j.clock - 0.1) * 5, 0, 1),
+          h = height(j.to, j.toy);
+        if (h > 5.18) {
+          notify("high");
+          j.to.x = clamp(hand.x, -6, 6);
+          j.to.z = clamp(hand.z, -4, 4);
+        }
+        hand.lerp(new V(j.to.x, Math.min(h, 5.15), j.to.z), amount, r);
+        grip = 1 - amount * 0.4;
+      }
+      if (j.clock >= (j.shot ? 0.24 : 0.31)) putDown();
+    }
+  }
+
   function clearPiece(p) {
     if (picked === p) picked = null;
     pieces.splice(pieces.indexOf(p), 1);
@@ -173,37 +468,12 @@ export function playground(scene, hero, ids, notify, sound) {
     p.blob.removeFromParent();
     world.removeBody(p.body);
   }
-  function add(kind, x, z, y = null, theta = 0) {
+  function add(kind, x, z, y, theta = 0) {
     const [w, h, d] = dims[kind];
     x = clamp(x, -6.37, 6.37);
     z = clamp(z, -4.85, 4.85);
     const sphere = kind === "ball",
       tile = kind === "domino";
-    if (y === null) {
-      if (pieces.length >= maximum) {
-        notify("full");
-        return;
-      }
-      let base = 0;
-      for (let { body } of pieces) {
-        body.updateAABB();
-        let { lowerBound: a, upperBound: b } = body.aabb;
-        if (
-          x + w * 0.47 > a.x &&
-          x - w * 0.47 < b.x &&
-          z + d * 0.47 > a.z &&
-          z - d * 0.47 < b.z
-        )
-          base = Math.max(base, b.y);
-      }
-      if (Math.hypot(x - player.position.x, z - player.position.z) < 1.1)
-        base = Math.max(base, player.position.y + 1);
-      if (base > 4.5) {
-        notify("high");
-        return;
-      }
-      y = base + h / 2 + 0.152;
-    }
     const shape = sphere
       ? new C.Sphere(w / 2)
       : new C.Box(new V(w / 2, h / 2, d / 2));
@@ -264,6 +534,10 @@ export function playground(scene, hero, ids, notify, sound) {
         p.meshes.push(m);
       }
     });
+    b.addEventListener("collide", (e) => {
+      if (Math.abs(e.contact.getImpactVelocityAlongNormal()) > 1.55)
+        effect("impact");
+    });
     pieces.push(p);
     p.node.position.copy(b.position);
     p.node.quaternion.copy(b.quaternion);
@@ -281,6 +555,11 @@ export function playground(scene, hero, ids, notify, sound) {
     }
   }
   function reset(i = layout, previous = null) {
+    queue = [];
+    job = null;
+    grip = stride = 0;
+    player.collisionFilterMask = -1;
+    choosing = false;
     layout = i;
     stop();
     mag = false;
@@ -385,13 +664,16 @@ export function playground(scene, hero, ids, notify, sound) {
     } else keys.delete(i);
   }
   function jump() {
-    if (jumpWait > 0 || !grounded) return;
+    if (job || jumpWait > 0 || !grounded) return;
+    effect("jump");
     player.velocity.y = 8.19;
     jumpWait = 0.35;
     grounded = false;
     sound([330, 523, 784], 0.083);
   }
   function pulse() {
+    if (job) return;
+    setGrab("idle");
     mag = !mag;
     magTime = 0;
     magnet.visible = mag;
@@ -417,6 +699,17 @@ export function playground(scene, hero, ids, notify, sound) {
     if (!pos) return;
     if (start) {
       const obj = ray.intersectObjects(hits, false)[0]?.object.userData.piece;
+      if (job?.phase === "hold") {
+        const spot = obj && obj !== job.toy ? obj.body.position : pos;
+        drop(spot.x, spot.z);
+        return;
+      }
+      if (choosing) {
+        if (obj) carry(obj);
+        else notify("grip", "choose");
+        return;
+      }
+      if (job && (!tool || tool === "erase")) return;
       if (tool) {
         if (tool === "erase") {
           if (obj) {
@@ -425,31 +718,9 @@ export function playground(scene, hero, ids, notify, sound) {
           }
           return;
         }
-        let { x, z } = obj ? obj.body.position : pos;
+        let { x, z } = obj && obj !== job?.toy ? obj.body.position : pos;
         if (Math.abs(x) > 7.22 || Math.abs(z) > 5.73) return;
-        let theta = 0;
-        if (tool === "domino") {
-          let previous = pieces.at(-1);
-          if (previous?.kind === "domino") {
-            const dx = x - previous.body.position.x,
-              dz = z - previous.body.position.z;
-            if (Math.hypot(dx, dz) < 1.38 && Math.abs(dz) > Math.abs(dx)) {
-              theta = Math.PI / 2;
-              if (pieces.at(-2)?.kind !== "domino") {
-                previous.theta = theta;
-                previous.body.quaternion.setFromAxisAngle(
-                  new V(0, 1, 0),
-                  theta,
-                );
-                previous.body.aabbNeedsUpdate = true;
-              }
-            }
-          }
-        }
-        if (add(tool, x, z, null, theta)) {
-          notify("modified");
-          sound([370 + (counter % 6) * 40], 0.06);
-        }
+        build(tool, x, z);
         return;
       }
       if (obj) {
@@ -459,7 +730,7 @@ export function playground(scene, hero, ids, notify, sound) {
         return;
       }
     }
-    if (tool) return;
+    if (tool || job || choosing) return;
     if (contact) {
       if (pos.distanceTo(contact.pos) < 0.129) return;
       picked = contact.obj;
@@ -523,14 +794,16 @@ export function playground(scene, hero, ids, notify, sound) {
     }
     const dist = Math.hypot(dx, dz),
       speed = (ids[3] === 1 || ids[3] === 3 ? 7.55 : 6.13) * (calm ? 0.77 : 1);
-    if (dist > 0.114) {
+    if (job && job.phase !== "hold") {
+      v.setZero();
+    } else if (dist > 0.114) {
       rotation = Math.atan2(dx, dz);
-      const gain = Math.min(speed, dist * 9) / dist;
-      v.x += (dx * gain - v.x) * 0.248;
-      v.z += (dz * gain - v.z) * 0.248;
+      const gain = Math.min(speed, dist * (rolling && target ? 4.5 : 9)) / dist;
+      v.x += (dx * gain - v.x) * (rolling ? 0.114 : 0.248);
+      v.z += (dz * gain - v.z) * (rolling ? 0.114 : 0.248);
     } else {
-      v.x *= 0.62;
-      v.z *= 0.62;
+      v.x *= rolling && !target ? 0.908 : 0.62;
+      v.z *= rolling && !target ? 0.908 : 0.62;
       if (target) {
         target = null;
         pointer.visible = false;
@@ -552,6 +825,7 @@ export function playground(scene, hero, ids, notify, sound) {
     for (let toy of pieces) {
       let b = toy.body,
         r = b.position;
+      if (job?.toy === toy) continue;
       if (mag && picked !== toy) {
         const dx = p.x - r.x,
           dz = p.z - r.z,
@@ -610,11 +884,19 @@ export function playground(scene, hero, ids, notify, sound) {
       }
       if (r.y > 4.92 && b.velocity.y > 0) b.velocity.y = 0;
     }
+    if (job) handleJob(calm);
+    if (rolling && (stride > 1 || Math.hypot(v.x, v.z) > 1)) effect("roll");
     world.step(step);
     // Help a struck tile pivot, even when the solver absorbs a light contact on a slow device.
     if (!mag) {
       for (let toy of pieces) {
-        if (toy.kind !== "domino" || toy === picked || toy.cool) continue;
+        if (
+          toy.kind !== "domino" ||
+          toy === picked ||
+          toy === job?.toy ||
+          toy.cool
+        )
+          continue;
         const b = toy.body;
         if (Math.hypot(b.quaternion.x, b.quaternion.z) > 0.16) continue;
         for (let c of world.contacts) {
@@ -673,8 +955,10 @@ export function playground(scene, hero, ids, notify, sound) {
     }
     return {
       heading: rotation,
+      grip,
+      auto: job && job.phase !== "hold",
       q:
-        Math.hypot(player.velocity.x, player.velocity.z) > 0.38
+        stride > 0.38 || Math.hypot(player.velocity.x, player.velocity.z) > 0.38
           ? (travelled / 2.26) % 1
           : 0,
       air: Math.max(0, pos.y - 0.89),
@@ -695,6 +979,8 @@ export function playground(scene, hero, ids, notify, sound) {
   function select(kind) {
     stop();
     tool = kind;
+    depot.visible = Boolean(kind);
+    setGrab("idle");
     if (kind && mag) {
       mag = false;
       magnet.visible = false;
@@ -704,6 +990,9 @@ export function playground(scene, hero, ids, notify, sound) {
   reset(0);
   return {
     point,
+    grab,
+    shoot,
+    busy,
     release,
     update,
     snapshot,

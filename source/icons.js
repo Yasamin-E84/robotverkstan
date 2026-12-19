@@ -1,4 +1,11 @@
 import {
+  Trees,
+  Snowflake,
+  Sun,
+  Candy,
+  Zap,
+  HandHelping,
+  Crosshair,
   Blocks,
   Magnet,
   Goal,
@@ -45,6 +52,13 @@ import {
   Heart,
 } from "lucide";
 const paths = {
+  trees: Trees,
+  snow: Snowflake,
+  sun: Sun,
+  candy: Candy,
+  bolt: Zap,
+  grab: HandHelping,
+  shoot: Crosshair,
   blocks: Blocks,
   magnet: Magnet,
   goal: Goal,
