@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%">
+<defs>
+<linearGradient id="air" x2="0" y2="1"><stop stop-color="#76d2fa"/><stop offset=".54" stop-color="#e0faff"/><stop offset="1" stop-color="#fcffea"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#9febe9"/><stop offset="1" stop-color="#45c0d5"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#c6ed76"/><stop offset="1" stop-color="#82d376"/></linearGradient>
+<g id="cloud"><path fill="#fff" d="M0 0c-37-1-32-35 4-35 5-24 29-40 58-26 17-82 137-74 145 10 28-11 46 3 50 20 51 0 47 30 14 31Z"/><path fill="#fff" d="M257 10h79q20 5 0 10h-79q-20-5 0-10"/></g>
+<g id="pine"><path d="M-7-40H7V0H-7Z" fill="#90795b"/><path d="M-43-30Q-51-18 0-18T43-30L17-71H34Q44-72 37-83L7-146Q0-158-7-146L-37-83Q-44-72-34-71H-17Z" fill="#43b897"/><path d="M0-150Q5-151 9-141L37-83Q44-72 34-71H17L43-30Q49-18 0-18Z" fill="#289e88"/><path d="M-7-146L-31-96L-4-108 21-116 7-146Q0-158-7-146" fill="#81d68a"/></g>
+<g id="fir"><use xlink:href="#pine"/><use xlink:href="#pine" transform="translate(58 8) scale(.65)"/></g>
+<g id="house"><path fill="#d95b48" d="M-50 0v-48l30-33 30 33V0Z"/><path fill="#ba5346" d="M10 0v-48h60V0Z"/><path d="M35-62v-31h12v31" fill="#567689"/><path fill="#385f7b" d="M-20-86h63l36 41H13Z"/><path d="M-56-45l36-41 36 41M-48-48V0H9v-48M67-43V0" stroke="#fff9db" stroke-width="6" fill="none"/><path fill="#94e2eb" stroke="#fff9db" stroke-width="5" d="M-30 0v-32h19V0M29-34h20v20H29Z"/></g>
+<g id="tuft" fill="#53b76d"><path d="M0 0Q-32-28-5-14Q-2-44 7-13Q33-29 15 0Z"/></g>
+<g id="flower"><path d="M0 8v27" stroke="#60bc70" stroke-width="5"/><path fill="white" d="M-7-7C-11-24 11-24 7-7 24-11 24 11 7 7 11 24-11 24-7 7-24 11-24-11-7-7"/><circle r="7" fill="#ffba28"/></g>
+<g id="flor"><use xlink:href="#flower"/><use xlink:href="#flower" transform="translate(35 12) scale(.64)"/><use xlink:href="#tuft" x="15" y="39"/></g>
+</defs>
+<path fill="url(#air)" d="M0 0h1600v1000H0Z"/>
+<g opacity=".85"><use xlink:href="#cloud" transform="translate(-80 300) scale(1.1)"/><use xlink:href="#cloud" transform="translate(699 206) scale(.68)"/><use xlink:href="#cloud" transform="translate(1200 322) scale(1.4)"/></g>
+<g fill="#fff" opacity=".62"><rect x="211" y="239" width="80" height="13" rx="9"/><rect x="41" y="329" width="90" height="10" rx="8"/><rect x="594" y="385" width="169" height="11" rx="7"/><rect x="640" y="365" width="84" height="10" rx="5"/></g>
+<path fill="#a9e2e4" d="M0 467Q100 323 249 452Q350 335 470 463Q585 397 634 446Q761 283 902 451Q1052 294 1245 443Q1470 286 1600 398V663H0"/>
+<path fill="#80d8d1" d="M0 507Q142 389 310 522Q550 372 861 537Q975 406 1106 459Q1417 341 1600 500V625H0"/>
+<path fill="#63c6b6" d="M0 567Q145 472 291 544Q419 449 605 555Q819 458 1013 515Q1164 463 1245 485Q1442 455 1600 526V611H0"/>
+<path fill="url(#lake)" d="M0 579h1600v250H0z"/>
+<g stroke="#e6ffff" opacity=".65" stroke-linecap="round" stroke-width="6"><path d="M203 606h67m-44 17h89m286-19h73m255 51h-83m-40 22h92m477-49h209M175 669h104m274-24h59m-246-54h47"/></g>
+<path fill="#88ce7b" d="M0 556Q112 510 288 582Q307 602 0 598M745 617Q957 495 1210 600Q1250 623 745 617"/>
+<use xlink:href="#fir" transform="translate(76 554) scale(.77)"/><use xlink:href="#house" transform="translate(149 564) scale(.80)"/><use xlink:href="#pine" transform="translate(225 577) scale(.57)"/>
+<use xlink:href="#fir" transform="translate(942 582) scale(.91)"/><use xlink:href="#pine" transform="translate(878 592) scale(.52)"/>
+<path fill="#85d674" d="M0 625Q140 606 373 759L0 835M1600 570Q1232 624 1108 801H1600"/>
+<use xlink:href="#fir" transform="translate(1562 697) scale(1.55)"/><use xlink:href="#pine" transform="translate(6 692) scale(1.72)"/>
+<path fill="url(#grass)" d="M0 716Q258 672 572 720Q1136 649 1600 724V1000H0Z"/>
+<path fill="#6bc77a" opacity=".5" d="M0 818Q300 944 811 861Q1339 769 1600 835V1000H0"/>
+<g opacity=".86"><use xlink:href="#tuft" x="96" y="778"/><use xlink:href="#tuft" x="771" y="780"/><use xlink:href="#tuft" x="937" y="927"/><use xlink:href="#tuft" x="1448" y="944"/><use xlink:href="#flor" transform="translate(156 845) scale(.76)"/><use xlink:href="#flor" transform="translate(853 810) scale(.73)"/><use xlink:href="#flor" transform="translate(1520 855)"/><use xlink:href="#flor" transform="translate(23 958) scale(1.6)"/><use xlink:href="#tuft" x="244" y="975"/></g>
+</svg>

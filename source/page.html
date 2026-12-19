@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Robotverkstan</title>
+<meta name="description" content="Bygg en egen robot, samla stjärnor, hjälp djuren hem och ordna en dansfest. Ett 3D-spel på svenska.">
+<meta name="theme-color" content="#9ee2f7">
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"><!--SKY--></div>
+<canvas id="world" aria-label="Din robot i 3D"></canvas>
+<header>
+<h1><i data-i="logo"></i>Robotverkstan</h1>
+<button id="back" class="pill" hidden><i data-i="left"></i>Bygg</button>
+<div class="toolbar">
+<button id="garage" class="round" aria-label="Mina robotar" title="Mina robotar"><i data-i="garage"></i></button>
+<button id="stars" class="pill" aria-label="Välj bana"><i data-i="star"></i><span id="score">0 / 20</span></button>
+<button id="audio" class="round"></button>
+<button id="options" class="round" aria-label="Inställningar"><i data-i="gear"></i></button>
+</div>
+</header>
+<main>
+<section id="stage" aria-label="Robot">
+<div id="viewport"></div>
+<div id="rotate">
+<button class="round" id="ccw" aria-label="Vrid åt vänster"><i data-i="turn"></i></button>
+<button class="round" id="cw" aria-label="Vrid åt höger"><i data-i="turn"></i></button>
+</div>
+<div id="actions">
+<button class="pill" data-act="wave"><i data-i="hand"></i>Vinka</button>
+<button class="pill" data-act="jump"><i data-i="jump"></i>Hoppa</button>
+<button class="pill" data-act="dance"><i data-i="note"></i>Dansa</button>
+</div>
+</section>
+<div id="right">
+<section id="build" class="panel">
+<div class="row"><h2>Bygg din robot</h2><button id="random" class="mini" aria-label="Slumpa en robot" title="Slumpa en robot"><i data-i="dice"></i></button></div>
+<div id="tabs"></div>
+<div id="parts"></div>
+<div class="row"><h3 id="paintLabel">Färg</h3><button id="link" aria-pressed="true"><i data-i="check"></i>Hela roboten</button></div>
+<div id="colors"></div>
+<div id="startGames"><button class="primary" id="go"><i data-i="star"></i>Stjärnjakt</button><button class="primary" id="animals"><i data-i="paw"></i>Hjälp djur</button></div>
+</section>
+<section id="play" class="panel" hidden>
+<div id="mission"><button class="mini" id="levels" aria-label="Välj bana"><i data-i="grid"></i></button><div><small id="levelNum"></small><h2 id="levelName"></h2></div></div>
+<div id="progress"></div>
+<img id="questImage" alt=""><div id="instructions" aria-live="polite"></div>
+<div id="directions"></div><div id="program" hidden><div id="steps"></div><div id="commands"><button id="undo" aria-label="Ta bort sista pilen"><i data-i="turn"></i></button><button id="run"><i data-i="play"></i>Kör</button></div></div>
+<div id="pad"></div>
+<button class="primary" id="danceAgain"><i data-i="note"></i>Dansa</button><div id="petTools"><button id="petHint"><i data-i="bulb"></i>Tips</button><button id="partyNext"><i data-i="paw"></i>Hjälp djur</button><button id="petList"><i data-i="paw"></i>Välj djur</button></div>
+<div id="aids"><button id="code" aria-label="Programmera med pilar" aria-pressed="false"><i data-i="route"></i>Koda</button><button id="hint"><i data-i="bulb"></i>Tips</button><button id="restart"><i data-i="redo"></i>Omstart</button></div>
+</section>
+</div>
+</main>
+<dialog id="dialog" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" class="mini" aria-label="Stäng"><i data-i="x"></i></button></div><div id="content"></div></dialog>
+<div id="live" role="status"></div>
+<noscript>Slå på JavaScript för att spela.</noscript>
+<script>/*GAME*/</script>
+<!--CREDITS-->
+</body></html>
