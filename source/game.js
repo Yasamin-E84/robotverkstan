@@ -804,6 +804,8 @@ let saveAfterBuild = false,
   parkMode = "",
   parkAir = 0,
   parkGrip = 0,
+  stateLifted = false,
+  parkReach = 0,
   tipTimer = 0;
 const areas = ["Lekpark", "Dominobana", "Fotboll", "Tom plan", "Min bana"];
 const layoutKey = "robotverkstan-playground-v1";
@@ -833,7 +835,7 @@ try {
     savedPark = data;
 } catch {}
 const gear = ["ball", "block", "domino", "erase"];
-const driveTip = "Tryck för att köra. Lyft en sak eller skjut på mål!";
+const driveTip = "Lyft hämtar närmaste sak. Håll på en sak för att välja den.";
 const tips = {
   ball: "Tryck på planen för att lägga ut bollar.",
   block: "Tryck på en kloss för att bygga ett torn.",
@@ -850,6 +852,8 @@ function parkMessage(text, temporary = false) {
     );
 }
 function parkNotify(event, value) {
+  if (event === "empty")
+    parkMessage("Här är det tomt! Välj Bygg för att lägga ut saker.", true);
   if (event === "handsFull")
     parkMessage("Sätt ner saken först. Tryck på Släpp.");
   if (event === "queue" && !value && saveAfterBuild) {
@@ -867,13 +871,22 @@ function parkNotify(event, value) {
     );
   if (event === "grip" || event === "reset") {
     const phase = event === "reset" ? "idle" : value;
-    press(by("grab"), phase === "hold" || phase === "choose");
+    press(
+      by("grab"),
+      phase === "hold" || phase === "fetch" || phase === "deliver",
+    );
     by("grab").querySelector("span").textContent =
-      phase === "hold" ? "Släpp" : phase === "choose" ? "Avbryt" : "Lyft";
+      phase === "hold"
+        ? "Släpp"
+        : phase === "fetch"
+          ? "Lyfter …"
+          : phase === "deliver"
+            ? "Ställer …"
+            : "Lyft";
     const messages = {
-      choose: "Tryck på en sak som roboten ska lyfta.",
+      deliver: "Roboten ställer ner den där du tryckte.",
       hold: "Tryck där du vill sätta ner den.",
-      fetch: "Här kommer roboten!",
+      fetch: "Hämtar! Tryck där du vill sätta ner den.",
       shoot: "Siktar på mål …",
       idle: driveTip,
     };
@@ -979,7 +992,7 @@ tap("layouts", () => {
 tap("parkHelp", () => {
   popup(
     "Lekparken",
-    '<p>Tryck dit roboten ska gå eller håll in en pil. Dra snabbt i en sak och släpp för att kasta den.</p><p>Tryck på Magnet för att dra till dig saker. Tryck på Puff för att skicka iväg dem igen.</p><p>Skjut hämtar en boll och skjuter på mål. Välj Lyft, tryck på en sak och sedan där du vill sätta ner den. Du kan också köra med pilarna och trycka på Släpp.</p><p>Välj Bygg och tryck på planen så hämtar roboten en sak från den turkosa plattan. Du kan välja flera platser i rad. Tryck på Kör när du är klar.</p><p>Välj en ny lekplats med de fyra rutorna. Återställ bygger upp den igen. När du bygger och väljer Kör sparas ditt senaste bygge som Min bana.</p><button id="resumePark" class="primary">Fortsätt</button>',
+    '<p>Tryck dit roboten ska gå eller håll in en pil. Dra snabbt i en sak och släpp för att kasta den.</p><p>Tryck på Magnet för att dra till dig saker. Tryck på Puff för att skicka iväg dem igen.</p><p>Skjut hämtar en boll och skjuter på mål. Tryck på Lyft för att hämta närmaste sak. Vill du välja själv? Håll fingret på en boll, kloss eller dominobricka. Tryck sedan där du vill sätta ner den. Du kan också köra med pilarna och trycka på Släpp.</p><p>Välj Bygg och tryck på planen så hämtar roboten en sak från den turkosa plattan. Du kan välja flera platser i rad. Tryck på Kör när du är klar.</p><p>Välj en ny lekplats med de fyra rutorna. Återställ bygger upp den igen. När du bygger och väljer Kör sparas ditt senaste bygge som Min bana.</p><button id="resumePark" class="primary">Fortsätt</button>',
   );
   tap("resumePark", dismiss);
 });
@@ -1049,7 +1062,7 @@ function parkPoint(e, start) {
     },
     cam,
   );
-  park.point(ray, start);
+  park.point(ray, start, r.height / (cam.top - cam.bottom));
   dirty = true;
 }
 function updatePark(dt) {
@@ -1057,6 +1070,8 @@ function updatePark(dt) {
   desired = state.heading;
   parkAir = state.air;
   parkGrip = state.grip;
+  stateLifted = state.lifted;
+  parkReach = state.reach;
   if (state.auto) angle = desired;
   return state.q;
 }
@@ -1859,9 +1874,10 @@ function pose(q, dt) {
       player.lastPos.copy(pos);
     } else player.lastPos = pos.clone();
   }
+  if (park) for (const arm of arms) arm.scale.y = 1 + parkReach * parkGrip;
   if (park && parkGrip > 0) {
     for (let i = 0; i < 2; i++) {
-      arms[i].rotation.x = -parkGrip * 1.4;
+      arms[i].rotation.x = -parkGrip * (stateLifted ? 1.72 : 1.4);
       arms[i].rotation.z = (i ? -1 : 1) * 0.095 * parkGrip;
       elbows[i].rotation.x = -0.33 * parkGrip;
     }

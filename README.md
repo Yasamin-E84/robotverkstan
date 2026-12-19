@@ -28,7 +28,7 @@ Ni kan vara 2–4 spelare. Ha spelet öppet under loppet. Det finns inga namn, i
 Tryck på planen eller håll in en pil för att köra. Prova att göra mål, välta klossar eller få alla 44 brickorna på dominobanan att falla. Dra snabbt i en leksak och släpp för att kasta den. Robotar med hjul kör lite snabbare.
 
 - **Hoppa** låter dig hoppa över saker. Med **Magnet** kan du dra till dig saker och med **Puff** kan du skicka iväg dem igen.
-- **Skjut** hämtar en boll och skjuter den mot mål. Med **Lyft** kan du välja en sak och sedan trycka där roboten ska ställa den. Du kan också köra med pilarna och trycka på **Släpp**.
+- **Skjut** hämtar en boll och skjuter den mot mål. Tryck på **Lyft** för att hämta närmaste sak. Håll fingret på en boll, kloss eller dominobricka för att välja den direkt. Tryck där du vill ställa den, även medan roboten är på väg. Du kan också köra med pilarna och trycka på **Släpp**.
 - Tryck på de fyra rutorna för att välja lekplats. På **Tom plan** kan du börja bygga direkt.
 - Välj **Bygg** och lägg ut bollar, klossar och dominobrickor. Roboten hämtar en sak i taget från den turkosa plattan. Tryck på flera platser i följd för att bygga en rad. Tryck på en kloss för att stapla en till ovanpå. Välj **Ta bort** och tryck på en sak för att ta bort den.
 - Tryck på **Kör** när du har byggt klart. Din senaste bana sparas som **Min bana** i webbläsaren. **Återställ** ställer tillbaka sakerna så att du kan prova igen.

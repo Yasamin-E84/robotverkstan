@@ -88,7 +88,9 @@ function fieldArt(root) {
   pointer.visible = false;
   const magnet = ring(0, 0, 1.44, 0xb454e4);
   magnet.visible = false;
-  return { pointer, magnet };
+  const liftRing = ring(0, 0, 0.82, 0xfff06e);
+  liftRing.visible = false;
+  return { pointer, magnet, liftRing };
 }
 function makeBall(g, color) {
   const r = 0.575;
@@ -110,7 +112,7 @@ export function playground(scene, hero, ids, notify, sound, effect) {
   world.defaultContactMaterial.restitution = 0.035;
   world.defaultContactMaterial.contactEquationStiffness = 1e7;
   const root = group(scene),
-    { pointer, magnet } = fieldArt(root);
+    { pointer, magnet, liftRing } = fieldArt(root);
   const pieces = [],
     keys = new Set(),
     hits = [];
@@ -166,7 +168,7 @@ export function playground(scene, hero, ids, notify, sound, effect) {
   const shade = shadow(root, 0, 0.034, 0, 2.25, 1.7, 0.32);
 
   const rolling = ids[3] === 1 || ids[3] === 3;
-  let choosing = false,
+  let recent = null,
     job = null,
     grip = 0,
     stride = 0,
@@ -189,7 +191,6 @@ export function playground(scene, hero, ids, notify, sound, effect) {
   depot.visible = false;
   const busy = () => Boolean(job);
   function setGrab(phase) {
-    choosing = phase === "choose";
     notify("grip", phase);
   }
   function approach(x, z, shot = false) {
@@ -231,6 +232,7 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     mag = false;
     magnet.visible = false;
     notify("mag", false);
+    recent = null;
     freeze(toy);
     job = {
       toy,
@@ -295,11 +297,12 @@ export function playground(scene, hero, ids, notify, sound, effect) {
   }
   function drop(x, z) {
     job.to = { x: clamp(x, -6.37, 6.37), z: clamp(z, -4.85, 4.85) };
+    mark(job.to);
+    setGrab("deliver");
+    if (job.phase === "get") return;
     job.goal = approach(job.to.x, job.to.z);
     job.phase = "deliver";
     job.clock = 0;
-    mark(job.to);
-    setGrab("fetch");
   }
   function grab() {
     if (job) {
@@ -307,10 +310,56 @@ export function playground(scene, hero, ids, notify, sound, effect) {
         drop(job.toy.body.position.x, job.toy.body.position.z);
       return;
     }
-    stop();
-    mag = magnet.visible = false;
-    notify("mag", false);
-    setGrab(choosing ? "idle" : "choose");
+    if (!pieces.length) {
+      notify("empty");
+      return;
+    }
+    // A single tap always does something. Prefer a toy the player just tapped.
+    const p = player.position;
+    const distance = ({ body: { position: r } }) =>
+      Math.hypot(r.x - p.x, r.z - p.z);
+    const nearest = pieces.reduce((best, o) =>
+      distance(o) < distance(best) ? o : best,
+    );
+    const chosen =
+      recent && recent.until > performance.now() && pieces.includes(recent.obj)
+        ? recent.obj
+        : nearest;
+    carry(chosen);
+    job.autoPick = true;
+  }
+
+  // Let a child change the selected toy while the robot is still on its way.
+  function changePickup(toy) {
+    if (job.toy === toy) {
+      job.autoPick = false;
+      return;
+    }
+    const b = job.toy.body;
+    b.position.copy(job.from);
+    b.aabbNeedsUpdate = true;
+    world.addBody(b);
+    b.wakeUp();
+    grip = 0;
+    carry(toy);
+  }
+
+  // Give thin dominoes a finger-sized touch target. An exact hit always wins.
+  function nearby(ray, pixelsPerUnit) {
+    let found,
+      best = Infinity;
+    for (const toy of pieces) {
+      const distance = ray.ray.distanceToPoint(toy.node.position);
+      const radius = Math.max(
+        25 / pixelsPerUnit,
+        toy.kind === "domino" ? 0.65 : 0.77,
+      );
+      if (distance <= radius && distance < best) {
+        found = toy;
+        best = distance;
+      }
+    }
+    return found;
   }
   function shoot() {
     if (job) {
@@ -404,7 +453,10 @@ export function playground(scene, hero, ids, notify, sound, effect) {
         dx = x - p.x,
         dz = z - p.z,
         dist = Math.hypot(dx, dz);
-      const speed = (rolling ? 9.3 : 7.8) * (calm ? 0.73 : 1);
+      const speed =
+        (rolling ? 9.3 : 7.8) *
+        (calm ? 0.73 : 1) *
+        (j.autoPick && j.phase === "get" ? 0.66 : 1);
       const amt = Math.min(dist, speed * step);
       stride = 0;
       if (dist > 0.001) {
@@ -417,15 +469,22 @@ export function playground(scene, hero, ids, notify, sound, effect) {
       rotation +=
         Math.atan2(Math.sin(a - rotation), Math.cos(a - rotation)) * 0.23;
       if (dist > 0.01) j.clock = 0;
-    } else stride = 0;
+    } else {
+      stride = 0;
+      if (j.showAngle !== undefined) {
+        const turn = j.showAngle - rotation;
+        rotation += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.105;
+      }
+    }
+    const lifting = !tool && !j.shot;
     const reach = j.shot && j.phase === "deliver" ? 1.29 : 1.06;
     const hand = new V(
       p.x + reach * Math.sin(rotation),
-      p.y + 0.18,
+      p.y + (lifting ? 0.43 : 0.18),
       p.z + reach * Math.cos(rotation),
     );
     if (j.phase === "get") {
-      grip = clamp(j.clock * 4, 0, 1);
+      grip = clamp(j.clock * (lifting ? 2.45 : 4), 0, 1);
       j.from.lerp(hand, grip, r);
       if (grip === 1) {
         effect("grab");
@@ -436,6 +495,16 @@ export function playground(scene, hero, ids, notify, sound, effect) {
           j.phase = "deliver";
         } else {
           j.phase = "hold";
+          // Keep a pickup visible when the robot would otherwise hide it.
+          if (Math.cos(rotation) < -0.55) {
+            const side =
+              Math.abs(p.x) > 5
+                ? -Math.sign(p.x)
+                : Math.sin(rotation) < 0
+                  ? -1
+                  : 1;
+            j.showAngle = side * (p.z > 4 ? 1.64 : 1.08);
+          }
           player.collisionFilterMask = -1;
           setGrab("hold");
         }
@@ -559,7 +628,7 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     job = null;
     grip = stride = 0;
     player.collisionFilterMask = -1;
-    choosing = false;
+    recent = null;
     layout = i;
     stop();
     mag = false;
@@ -694,19 +763,29 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     plane.constant = -level;
     return ray.ray.intersectPlane(plane, new T.Vector3());
   }
-  function point(ray, start) {
+  function point(ray, start, pixelsPerUnit) {
     let pos = project(ray);
     if (!pos) return;
     if (start) {
-      const obj = ray.intersectObjects(hits, false)[0]?.object.userData.piece;
-      if (job?.phase === "hold") {
+      const exact = ray.intersectObjects(hits, false)[0]?.object.userData.piece;
+      const obj =
+        exact ||
+        (!tool && !job?.shot && job?.phase !== "hold"
+          ? nearby(ray, pixelsPerUnit)
+          : null);
+      if (
+        !tool &&
+        job &&
+        !job.shot &&
+        (job.phase === "get" || job.phase === "hold")
+      ) {
+        if (job.phase === "get" && job.autoPick && obj && !job.to) {
+          changePickup(obj);
+          return;
+        }
+        if (obj === job.toy && job.phase === "get") return;
         const spot = obj && obj !== job.toy ? obj.body.position : pos;
         drop(spot.x, spot.z);
-        return;
-      }
-      if (choosing) {
-        if (obj) carry(obj);
-        else notify("grip", "choose");
         return;
       }
       if (job && (!tool || tool === "erase")) return;
@@ -724,15 +803,22 @@ export function playground(scene, hero, ids, notify, sound, effect) {
         return;
       }
       if (obj) {
-        contact = { obj, pos };
+        contact = {
+          obj,
+          pos,
+          since: performance.now(),
+          exact: Boolean(exact),
+          threshold: Math.max(0.13, 10 / pixelsPerUnit),
+        };
         target = null;
         pointer.visible = false;
         return;
       }
+      recent = null;
     }
-    if (tool || job || choosing) return;
+    if (tool || job) return;
     if (contact) {
-      if (pos.distanceTo(contact.pos) < 0.129) return;
+      if (pos.distanceTo(contact.pos) < contact.threshold) return;
       picked = contact.obj;
       contact = null;
       picked.body.wakeUp();
@@ -745,8 +831,18 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     if (picked) dest = project(ray, 1.82);
     else aim(pos.x, pos.z);
   }
+  function checkHold() {
+    if (contact && performance.now() - contact.since >= 410) carry(contact.obj);
+  }
   function release() {
+    checkHold();
     if (contact) {
+      recent = { obj: contact.obj, until: performance.now() + 2500 };
+      if (!contact.exact) {
+        aim(contact.pos.x, contact.pos.z);
+        contact = null;
+        return;
+      }
       const p = contact.obj.body.position;
       let dx = p.x - player.position.x,
         dz = p.z - player.position.z,
@@ -797,7 +893,10 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     if (job && job.phase !== "hold") {
       v.setZero();
     } else if (dist > 0.114) {
-      rotation = Math.atan2(dx, dz);
+      const heading = Math.atan2(dx, dz);
+      if (job?.phase === "hold") {
+        job.showAngle = heading;
+      } else rotation = heading;
       const gain = Math.min(speed, dist * (rolling && target ? 4.5 : 9)) / dist;
       v.x += (dx * gain - v.x) * (rolling ? 0.114 : 0.248);
       v.z += (dz * gain - v.z) * (rolling ? 0.114 : 0.248);
@@ -938,6 +1037,7 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     travelled += Math.hypot(v.x, v.z) * step;
   }
   function update(dt, calm) {
+    checkHold();
     lag += Math.min(0.07, dt);
     while (lag >= step) {
       stepWorld(calm);
@@ -948,6 +1048,13 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     shade.position.set(pos.x, 0.032, pos.z);
     magnet.position.set(pos.x, 0.034, pos.z);
     magnet.scale.setScalar(calm ? 1 : 1 + Math.sin(magTime * 4) * 0.094);
+    liftRing.visible = Boolean(
+      job && !tool && !job.shot && job.phase !== "deliver",
+    );
+    if (liftRing.visible) {
+      const r = job.toy.body.position;
+      liftRing.position.set(r.x, 0.055, r.z);
+    }
     for (const p of pieces) {
       p.node.position.copy(p.body.position);
       p.node.quaternion.copy(p.body.quaternion);
@@ -955,8 +1062,10 @@ export function playground(scene, hero, ids, notify, sound, effect) {
     }
     return {
       heading: rotation,
+      lifted: job && !tool && !job.shot,
+      reach: job?.toy.kind === "domino" ? 0.25 : 0.09,
       grip,
-      auto: job && job.phase !== "hold",
+      auto: Boolean(job),
       q:
         stride > 0.38 || Math.hypot(player.velocity.x, player.velocity.z) > 0.38
           ? (travelled / 2.26) % 1
