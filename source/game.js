@@ -1,4 +1,5 @@
 import * as T from "three";
+import { playground } from "./park.js";
 import { group, lights, robot, platform, shadow, shades } from "./models.js";
 import { levels, field } from "./board.js";
 import { pickDance, poseDance } from "./dance.js";
@@ -165,8 +166,9 @@ function layout() {
     ? Math.max(board.rows * 0.884 + 1.61, ((board.cols + 0.66) * h) / w)
     : Math.max(7.48, (7.46 * h) / w);
   if (mission) height = Math.max(8.4, (10.16 * h) / w);
-  const pitch = mission ? 0.798 : board ? 1.015 : 0.214;
-  const center = mission ? 0.58 : board ? 0.43 : 2.19;
+  if (park) height = Math.max(11.88, (15.48 * h) / w);
+  const pitch = park ? 0.862 : mission ? 0.798 : board ? 1.015 : 0.214;
+  const center = park ? 0.82 : mission ? 0.58 : board ? 0.43 : 2.19;
   cam.left = (-height * w) / h / 2;
   cam.right = -cam.left;
   cam.top = height / 2;
@@ -474,6 +476,7 @@ tap("audio", () => {
   sound([523, 659]);
 });
 function popup(heading, html) {
+  clearDrive();
   set("title", heading);
   dialog.classList.toggle("courses", heading === "Välj bana");
   by("content").innerHTML = html;
@@ -532,7 +535,7 @@ function options() {
   tap("help", () => {
     popup(
       "Så spelar du",
-      '<p>Spara dina robotar i garaget högst upp.</p><p>Välj en del och en färg. Glasögon har en egen färg. Välj första bilden för att ta av dem. Ta bort bocken vid ”Hela roboten” för att måla en del i taget.</p><p>Dra med fingret för att vrida roboten. Välj Stjärnjakt eller Hjälp djur.</p><p>I Hjälp djur hämtar du mat, matar djuret och visar vägen till det röda huset. Tryck i gräset eller använd pilarna. Alla djur du hjälpt kan dansa med dig!</p><p>Samla alla stjärnor! Tryck på en ruta eller använd pilarna. Den blå knappen höjer bron. Nycklar öppnar lås med samma form.</p><p>Välj Koda för att lägga flera pilar i rad och tryck på Kör. Tryck på stjärnan högst upp för att välja bana.</p><button id="ok" class="primary">Okej</button>',
+      '<p>Spara dina robotar i garaget högst upp.</p><p>Välj en del och en färg. Glasögon har en egen färg. Välj första bilden för att ta av dem. Ta bort bocken vid ”Hela roboten” för att måla en del i taget.</p><p>Dra med fingret för att vrida roboten. Välj Stjärnjakt, Hjälp djur eller Lekpark.</p><p>I Hjälp djur hämtar du mat, matar djuret och visar vägen till det röda huset. Tryck i gräset eller använd pilarna. Alla djur du hjälpt kan dansa med dig!</p><p>Samla alla stjärnor! Tryck på en ruta eller använd pilarna. Den blå knappen höjer bron. Nycklar öppnar lås med samma form.</p><p>Välj Koda för att lägga flera pilar i rad och tryck på Kör. Tryck på stjärnan högst upp för att välja bana.</p><button id="ok" class="primary">Okej</button>',
     );
     tap("ok", dismiss);
   });
@@ -703,7 +706,238 @@ tap("go", () => {
 });
 tap("back", openWorkshop);
 tap("restart", () => start(level));
+let modified = false,
+  park = null,
+  parkEditing = false,
+  parkMode = "",
+  parkAir = 0,
+  tipTimer = 0;
+const areas = ["Lekpark", "Dominobana", "Fotboll", "Tom plan", "Min bana"];
+const layoutKey = "robotverkstan-playground-v1";
+let savedPark = null;
+try {
+  const data = JSON.parse(localStorage.getItem(layoutKey));
+  const vector = (a, n) =>
+    Array.isArray(a) &&
+    a.length === n &&
+    a.every((x) => Number.isFinite(x) && Math.abs(x) < 30);
+  if (
+    data &&
+    vector(data.at, 3) &&
+    Array.isArray(data.parts) &&
+    data.parts.length <= 44 &&
+    data.parts.every(
+      (v) =>
+        Array.isArray(v) &&
+        ["ball", "block", "domino"].includes(v[0]) &&
+        vector(v.slice(1, 5), 4) &&
+        vector(v[5], 4) &&
+        Number.isInteger(v[6]) &&
+        v[6] >= 0 &&
+        v[6] < 6,
+    )
+  )
+    savedPark = data;
+} catch {}
+const gear = ["ball", "block", "domino", "erase"];
+const driveTip = "Tryck dit du vill gå. Dra och släpp för att kasta.";
+const tips = {
+  ball: "Tryck på planen för att lägga ut bollar.",
+  block: "Tryck på en kloss för att bygga ett torn.",
+  domino: "Ställ brickor på rad. Knuffa den första!",
+  erase: "Tryck på det du vill ta bort.",
+};
+function parkMessage(text, temporary = false) {
+  clearTimeout(tipTimer);
+  set("parkTip", text);
+  if (temporary)
+    tipTimer = setTimeout(
+      () => parkMessage(parkEditing ? tips[parkMode] : driveTip),
+      2050,
+    );
+}
+function parkNotify(event, value) {
+  if (event === "mag" || event === "reset") {
+    let on = event === "mag" && value;
+    press(by("pull"), on);
+    by("pull").querySelector("span").textContent = on ? "Skjut!" : "Magnet";
+    if (on) parkMessage("Tryck på Skjut för att skicka iväg sakerna.");
+    else parkMessage(parkEditing ? tips[parkMode] : driveTip);
+  }
+  if (event === "score" || event === "reset") {
+    set("goals", value);
+    if (event === "score")
+      parkMessage(
+        "Mål! " + value + " " + (value === 1 ? "träff" : "träffar") + "!",
+        true,
+      );
+  }
+  if (event === "modified") modified = true;
+  if (event === "full") parkMessage("Fullt! Ta bort en sak först.", true);
+  if (event === "high") parkMessage("Oj, så högt! Prova en annan plats.", true);
+}
+function openPark() {
+  modified = false;
+  common(true);
+  setup();
+  angle = desired = 0;
+  document.body.classList.add("inPark");
+  by("play").hidden = true;
+  by("parkPanel").hidden = false;
+  parkAir = 0;
+  turntable.scale.setScalar(0.447);
+  park = playground(scene, turntable, ids, parkNotify, sound);
+  switchPark(0, false);
+  layout();
+  sound([392, 523, 659]);
+}
+function selectTool(kind) {
+  parkMode = kind;
+  park.select(kind);
+  all("#tools button").forEach((b, i) => press(b, kind === gear[i]));
+  parkMessage(kind ? tips[kind] : driveTip);
+  dirty = true;
+}
+function editPark(active) {
+  let saved = false;
+  if (!active && parkEditing && modified) {
+    savedPark = park.snapshot();
+    modified = false;
+    park.setLayout(4);
+    set("parkName", areas[4]);
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(savedPark));
+      saved = true;
+    } catch {}
+  }
+  parkEditing = active;
+  by("tools").hidden = !active;
+  by("parkPlay").hidden = active;
+  by("editPark").innerHTML =
+    icon(active ? "play" : "blocks") + (active ? "Kör" : "Bygg");
+  press(by("editPark"), active);
+  selectTool(active ? "block" : "");
+  if (saved) parkMessage("Sparad som Min bana!", true);
+}
+function switchPark(i, reset = true) {
+  if (dialog.open) dismiss();
+  modified = false;
+  if (reset) park.reset(i, savedPark);
+  set("parkName", areas[i]);
+  editPark(i === 3);
+  if (i === 1) parkMessage("Kör rakt ner för att välta brickorna.");
+  if (i === 2) parkMessage("Sikta på målet och knuffa in bollen!");
+  dirty = true;
+}
+tap("park", openPark);
+tap("editPark", () => editPark(!parkEditing));
+tap("rebuild", () => switchPark(park.layout()));
+tap("layouts", () => {
+  popup(
+    "Välj lekplats",
+    '<div id="areaList" class="levelgrid"></div><p>En ny lekplats börjar från början.</p>',
+  );
+  areas
+    .slice(0, savedPark ? 5 : 4)
+    .forEach((name, i) =>
+      makeButton(
+        "areaList",
+        name,
+        icon(["blocks", "domino", "goal", "plus", "save"][i]) + name,
+        () => switchPark(i),
+      ),
+    );
+});
+tap("parkHelp", () => {
+  popup(
+    "Lekparken",
+    '<p>Tryck dit roboten ska gå eller håll in en pil. Dra snabbt i en sak och släpp för att kasta den.</p><p>Tryck på Magnet för att dra till dig saker. Tryck på Skjut för att skicka iväg dem igen.</p><p>Välj Bygg och tryck på planen för att lägga ut saker. Tryck på Kör när du är klar.</p><p>Välj en ny lekplats med de fyra rutorna. Återställ bygger upp den igen. När du bygger och väljer Kör sparas ditt senaste bygge som Min bana.</p><button id="resumePark" class="primary">Fortsätt</button>',
+  );
+  tap("resumePark", dismiss);
+});
+tap("leap", () => park.jump());
+tap("pull", () => park.pulse());
+gear.forEach((kind, i) => {
+  const label = ["Boll", "Kloss", "Domino", "Ta bort"][i];
+  makeButton("tools", label, icon(kind) + label, () => selectTool(kind));
+});
+const driveTimers = [];
+function drive(i) {
+  if (!park || parkEditing || dialog.open) return;
+  clearTimeout(driveTimers[i]);
+  park.key(i, true);
+  dirty = true;
+}
+function releaseDrive(i) {
+  clearTimeout(driveTimers[i]);
+  park?.key(i, false);
+}
+["Upp", "Vänster", "Ner", "Höger"].forEach((label, i) => {
+  const b = makeButton(
+    "drive",
+    label,
+    icon(["up", "west", "down", "east"][i]),
+    (e) => {
+      if (e.detail === 0) {
+        drive(i);
+        driveTimers[i] = setTimeout(() => releaseDrive(i), 218);
+      }
+    },
+  );
+  let at = 0;
+  b.onpointerdown = (e) => {
+    at = performance.now();
+    b.setPointerCapture(e.pointerId);
+    drive(i);
+  };
+  b.onpointerup = () => {
+    const left = 180 - (performance.now() - at);
+    if (left > 0) driveTimers[i] = setTimeout(() => releaseDrive(i), left);
+    else releaseDrive(i);
+  };
+  b.onpointercancel = () => releaseDrive(i);
+  b.oncontextmenu = (e) => e.preventDefault();
+});
+function clearDrive() {
+  if (!park) return;
+  driveTimers.forEach(clearTimeout);
+  park.stop();
+  drag = null;
+}
+window.addEventListener("blur", clearDrive);
+document.addEventListener("visibilitychange", clearDrive);
+document.addEventListener("keyup", (e) => {
+  const i = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].indexOf(e.key);
+  if (i >= 0) releaseDrive(i);
+});
+function parkPoint(e, start) {
+  const r = canvas.getBoundingClientRect();
+  ray.setFromCamera(
+    {
+      x: ((e.clientX - r.left) / r.width) * 2 - 1,
+      y: 1 - ((e.clientY - r.top) / r.height) * 2,
+    },
+    cam,
+  );
+  park.point(ray, start);
+  dirty = true;
+}
+function updatePark(dt) {
+  const state = park.update(dt, quiet);
+  desired = state.heading;
+  parkAir = state.air;
+  return state.q;
+}
+
 function common(playing) {
+  if (park) {
+    clearDrive();
+    park.dispose();
+    park = null;
+    clearTimeout(tipTimer);
+  }
+  by("parkPanel").hidden = true;
+  document.body.classList.remove("inPark");
   if (activity === "dance") silence();
   if (mission) {
     mission.dispose();
@@ -883,10 +1117,20 @@ document.addEventListener("keydown", (e) => {
   let i = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].indexOf(e.key);
   if (i >= 0) {
     e.preventDefault();
-    if (board || mission) queue(i);
+    if (park) drive(i);
+    else if (board || mission) queue(i);
     else if (i === 1 || i === 3) turn(i - 2);
   }
-  if (e.key === "Escape" && (board || mission)) openWorkshop();
+  if (
+    park &&
+    !parkEditing &&
+    e.code === "Space" &&
+    document.activeElement?.tagName !== "BUTTON"
+  ) {
+    e.preventDefault();
+    park.jump();
+  }
+  if (e.key === "Escape" && (board || mission || park)) openWorkshop();
 });
 function hit(e, objects) {
   const r = canvas.getBoundingClientRect();
@@ -902,6 +1146,11 @@ function hit(e, objects) {
 canvas.onpointerdown = (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
+  if (park) {
+    drag = { id: e.pointerId };
+    parkPoint(e, true);
+    return;
+  }
   drag = {
     x: e.clientX,
     y: e.clientY,
@@ -912,6 +1161,10 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (!drag || drag.id !== e.pointerId) return;
+  if (park) {
+    parkPoint(e, false);
+    return;
+  }
   let dx = e.clientX - drag.x;
   if (Math.hypot(dx, e.clientY - drag.y) > 7) drag.moved = true;
   if (!board && !mission && drag.moved) {
@@ -919,9 +1172,17 @@ canvas.onpointermove = (e) => {
     dirty = true;
   }
 };
-canvas.onpointercancel = () => (drag = null);
+canvas.onpointercancel = () => {
+  drag = null;
+  park?.stop();
+};
 canvas.onpointerup = (e) => {
   if (!drag || drag.id !== e.pointerId) return;
+  if (park) {
+    park.release();
+    drag = null;
+    return;
+  }
   let moved = drag.moved;
   drag = null;
   if (moved) return;
@@ -967,8 +1228,8 @@ function pose(q, dt) {
   let dance = activity === "dance" ? envelope : 0,
     wave = activity === "wave" ? Math.min(1, p * 7, (1 - p) * 7) : 0;
   let sway = dance * Math.sin(5 * Math.PI * p),
-    walk = motion || mission ? Math.sin(q * 2 * Math.PI) : 0;
-  let lift = motion || mission ? Math.sin(q * Math.PI) * 0.32 : 0;
+    walk = motion || mission || park ? Math.sin(q * 2 * Math.PI) : 0;
+  let lift = motion || mission || park ? Math.sin(q * Math.PI) * 0.32 : 0;
   let amount = quiet ? 0.19 : 1;
   if (!board) {
     cam.zoom = 1 - bounce * 0.14 * amount;
@@ -992,7 +1253,7 @@ function pose(q, dt) {
     amount * (bounce * 0.82 + lift + Math.abs(sway) * 0.24 + wave * 0.087);
   let size = activity === "pop" ? 0.065 * envelope : 0;
   root.scale.setScalar(1 + amount * size);
-  head.rotation.x = board || mission ? -0.322 : 0;
+  head.rotation.x = board || mission || park ? -0.322 : 0;
   head.rotation.z =
     amount *
     (wave * 0.247 -
@@ -1020,7 +1281,13 @@ function pose(q, dt) {
       amount * (bounce * 0.42 * sign - walk * sign * 0.65 + sway * sign * 0.42);
     eyes[i].scale.y = !quiet && !board && t % 5.2 > 5.046 ? 0.13 : 1;
   }
-  for (let wheel of wheels) if (motion || mission) wheel.rotation.x = 8 * q;
+  for (let wheel of wheels)
+    if (motion || mission || park) wheel.rotation.x = 8 * q;
+  if (park) {
+    footShade.visible = false;
+    for (let i = 0; i < 2; i++)
+      arms[i].rotation.z += (i ? 1 : -1) * Math.min(1, parkAir) * 0.87;
+  }
   if (activity === "dance") {
     const rise = poseDance(player, p, quiet);
     footShade.scale.setScalar(1 - rise * 0.45);
@@ -1035,18 +1302,34 @@ function frame(ms) {
   if (document.hidden) return;
   let delta = (ms - previous) / 1000;
   const idle =
-    !mission?.busy() && !motion && !activity && angle === desired && !drag;
+    !park &&
+    !mission?.busy() &&
+    !motion &&
+    !activity &&
+    angle === desired &&
+    !drag;
   if (
     !dirty &&
     (dialog.open ||
       delta < (idle ? 1 / 19 : 1 / 48) ||
-      (quiet && !mission?.busy() && !activity && !motion && angle === desired))
+      (quiet &&
+        !park &&
+        !mission?.busy() &&
+        !activity &&
+        !motion &&
+        angle === desired))
   )
     return;
   previous = ms;
   let dt = Math.min(delta, 0.065);
   t += dt;
-  const q = mission ? handleRescue(dt) : motion ? move() : 0;
+  const q = park
+    ? updatePark(dt)
+    : mission
+      ? handleRescue(dt)
+      : motion
+        ? move()
+        : 0;
   if (board) board.animate(quiet ? 0 : t);
   pose(q, dt);
   renderer.render(scene, cam);

@@ -1,4 +1,12 @@
 import {
+  Blocks,
+  Magnet,
+  Goal,
+  Box,
+  CircleDot,
+  Eraser,
+  RectangleVertical,
+  Plus,
   PawPrint,
   Glasses,
   Warehouse,
@@ -37,6 +45,14 @@ import {
   Heart,
 } from "lucide";
 const paths = {
+  blocks: Blocks,
+  magnet: Magnet,
+  goal: Goal,
+  block: Box,
+  ball: CircleDot,
+  erase: Eraser,
+  domino: RectangleVertical,
+  plus: Plus,
   paw: PawPrint,
   glasses: Glasses,
   garage: Warehouse,

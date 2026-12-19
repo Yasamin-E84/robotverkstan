@@ -6,10 +6,11 @@
     "build": "node build.cjs"
   },
   "dependencies": {
-    "three": "0.180.0",
+    "@fontsource/fredoka": "5.3.1",
+    "@fontsource/nunito": "5.3.1",
+    "cannon-es": "^0.20.0",
     "esbuild": "0.28.2",
     "lucide": "1.94.0",
-    "@fontsource/nunito": "5.3.1",
-    "@fontsource/fredoka": "5.3.1"
+    "three": "0.180.0"
   }
 }

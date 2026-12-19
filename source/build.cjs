@@ -14,7 +14,7 @@ let html = read("page.html")
   .replace("<!--SKY-->", () => read("sky.svg"))
   .replace("/*GAME*/", () => js);
 let legal =
-  read("node_modules/three/LICENSE") + read("node_modules/lucide/LICENSE");
+  read("node_modules/three/LICENSE") + read("node_modules/lucide/LICENSE") + read("node_modules/cannon-es/LICENSE");
 for (let [name, weight] of [
   ["fredoka", 700],
   ["nunito", 800],

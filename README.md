@@ -10,6 +10,15 @@ Välj huvud, kropp, armar, ben och glasögon. Ta bort bocken vid **Hela roboten*
 
 Tryck på **Dansa** för att se en ny dans. Roboten kan sex danser och blandar ordningen varje gång den har dansat alla sex.
 
+## Lekpark
+
+Tryck på planen eller håll in en pil för att köra. Prova att göra mål, välta klossar eller få alla 44 brickorna på dominobanan att falla. Dra snabbt i en leksak och släpp för att kasta den. Robotar med hjul kör lite snabbare.
+
+- **Hoppa** låter dig hoppa över saker. Med **Magnet** kan du dra till dig saker och med **Skjut** kan du skicka iväg dem igen.
+- Tryck på de fyra rutorna för att välja lekplats. På **Tom plan** kan du börja bygga direkt.
+- Välj **Bygg** och lägg ut bollar, klossar och dominobrickor. Tryck på en kloss för att stapla en till ovanpå. Välj **Ta bort** och tryck på en sak för att ta bort den.
+- Tryck på **Kör** när du har byggt klart. Din senaste bana sparas som **Min bana** i webbläsaren. **Återställ** ställer tillbaka sakerna så att du kan prova igen.
+
 ## Hjälp djur
 
 Hitta maten på bilden och gå fram till djuret. Visa sedan vägen till det röda huset. Tryck direkt i gräset eller använd pilarna. Alla djur som du hjälper kan vara med på en **Dansfest**. Under **Välj djur** kan du hälsa på dem igen.
@@ -38,9 +47,11 @@ npm run build
 
 - `models.js` builds the robot, glasses and workshop in Three.js.
 - `board.js` defines the star courses and movement rules.
+- `park.js` runs the playground physics, throwing, magnet and goal detection.
 - `rescue.js` builds the meadow, animals and rescue missions.
 - `dance.js` controls choreography and music selection.
 - `game.js` handles input, rendering, audio and local saves.
 - `page.html`, `icons.js`, `game.css` and `sky.svg` define the interface.
 
-Publish the root directory of the main branch using GitHub Pages. The game needs only `index.html`. Dependency notices for Three.js, Lucide, Fredoka and Nunito are included in that file.
+Publish the root directory of the main branch using GitHub Pages. The game needs only `index.html`. Dependency notices for Three.js, cannon-es, Lucide, Fredoka and Nunito are included in that file.
+

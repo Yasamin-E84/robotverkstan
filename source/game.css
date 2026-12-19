@@ -1256,3 +1256,263 @@ dialog.courses {
     min-height: 2.52em;
   }
 }
+#startGames {
+  gap: 0.6em;
+}
+#startGames .primary {
+  flex-direction: column;
+  font-size: 1.28em;
+  min-height: 4em;
+  gap: 0.17em;
+}
+#startGames .primary svg {
+  width: 1.38em;
+  height: 1.38em;
+}
+#park {
+  background: linear-gradient(#e2ceff, #c7a3ff);
+  color: #452478;
+  box-shadow:
+    0 0.18em #9e78d4,
+    0 0.23em 0.32em #57369c2e;
+}
+#parkPanel {
+  text-align: center;
+  gap: 0.92em;
+}
+#parkPanel h2 {
+  font-size: 1.81em;
+}
+#scoreBall {
+  display: flex;
+  gap: 0.29em;
+  align-items: center;
+  background: #fff1b8;
+  border-radius: 0.86em;
+  padding: 0.38em 0.6em;
+  font: 700 1.22em Round;
+}
+#parkTip {
+  font-size: 1.19em;
+  min-height: 2.68em;
+  line-height: 1.25;
+  display: grid;
+  place-items: center;
+}
+#parkPlay {
+  display: grid;
+  gap: 1.18em;
+}
+#drive {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 90%;
+  margin: auto;
+  gap: 0.51em;
+  touch-action: none;
+}
+#drive button {
+  aspect-ratio: 1.25;
+  background: #c4eee9;
+  color: #036c6c;
+  box-shadow: 0 0.25em #78c9c3;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#drive svg {
+  fill: currentColor;
+  width: 56%;
+  height: 56%;
+  stroke-width: 1.6;
+}
+#drive button:first-child {
+  grid-column: 2;
+}
+#drive button:nth-child(2) {
+  grid-column: 1;
+}
+#drive button:nth-child(3) {
+  grid-row: 3;
+  grid-column: 2;
+}
+#drive button:nth-child(4) {
+  grid-column: 3;
+  grid-row: 2;
+}
+#drive:before {
+  content: "";
+  grid-row: 2;
+  grid-column: 2;
+  aspect-ratio: 1;
+  width: 36%;
+  background: #d5e6ed;
+  place-self: center;
+  border-radius: 50%;
+}
+#powers,
+#parkActions,
+#tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.71em;
+}
+#powers button,
+#parkActions button,
+#tools button {
+  font-size: 1.19em;
+  min-height: 3.25em;
+  background: #e6f0f6;
+}
+#powers button {
+  background: #ffcd50;
+  box-shadow: 0 0.19em #dd971e;
+}
+#powers .jump {
+  background: none;
+  color: inherit;
+}
+#powers #pull {
+  color: #583081;
+  background: #ead8fe;
+  box-shadow: 0 0.19em #bb94e4;
+}
+#pull[aria-pressed="true"] {
+  background: #7846ac !important;
+  color: white !important;
+}
+#parkActions {
+  margin-top: 0.32em;
+}
+#editPark[aria-pressed="true"],
+#tools button[aria-pressed="true"] {
+  background: #068680;
+  color: white;
+}
+#tools button {
+  flex-direction: column;
+  min-height: 6.22em;
+}
+#tools button svg,
+#areaList svg {
+  width: 2em;
+  height: 2em;
+}
+#areaList button {
+  min-height: 6.16em;
+}
+#parkHelp {
+  color: #405d71;
+  background: none;
+  font-size: 1.08em;
+  min-height: 2.1em;
+}
+@media (max-aspect-ratio: 1/1) {
+  #startGames .primary {
+    font-size: 1.12em;
+    min-height: 4.67em;
+  }
+  #parkPanel {
+    max-width: 57em;
+    display: grid;
+    grid-template-columns: 1fr 1.13fr;
+    gap: 0.71em;
+    padding: 1.45em;
+  }
+  #parkPanel .row,
+  #parkTip,
+  #parkActions,
+  #parkHelp {
+    grid-column: 1;
+  }
+  #parkPlay,
+  #tools {
+    grid-column: 2;
+    grid-row: 1/5;
+    align-self: center;
+  }
+  #drive {
+    max-width: 21vh;
+  }
+  #parkActions button,
+  #powers button {
+    min-height: 3em;
+  }
+  #parkPanel .row {
+    align-self: center;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #startGames .primary {
+    font-size: 1.24em;
+    min-height: 3.46em;
+  }
+  #parkPanel {
+    padding: 1.1em 0.75em;
+  }
+  #parkPanel h2 {
+    font-size: 1.29em;
+  }
+  #parkPanel .row {
+    gap: 0.24em;
+  }
+  #scoreBall {
+    font-size: 0.91em;
+    padding: 0.48em;
+  }
+  #parkTip {
+    font-size: 1.06em;
+  }
+  #drive {
+    width: 100%;
+  }
+  #parkActions button,
+  #powers button {
+    font-size: 1.01em;
+    flex-direction: column;
+    gap: 0.04em;
+    min-height: 3.84em;
+  }
+  #parkHelp {
+    font-size: 1em;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #startGames .primary {
+    font-size: 1.23em;
+    min-height: 3.37em;
+  }
+  #parkPanel {
+    gap: 0.52em;
+  }
+  #parkPanel h2 {
+    font-size: 1.51em;
+  }
+  #drive {
+    width: 68%;
+  }
+  #parkPlay {
+    gap: 0.73em;
+  }
+  #parkPanel #powers button,
+  #parkPanel #parkActions button {
+    min-height: 2.89em;
+  }
+}
+
+@media (max-width: 420px) {
+  #back {
+    padding: 0 0.62em;
+    font-size: 14px;
+    gap: 0.19em;
+  }
+  #parkActions button,
+  #powers button {
+    font-size: 1em;
+  }
+}
+#areaList button:nth-child(5) {
+  grid-column: 1 / -1;
+  background: #e0d5fc;
+  min-height: 4em;
+  flex-direction: row;
+}

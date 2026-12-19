@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>Robotverkstan</title>
-<meta name="description" content="Bygg en egen robot, samla stjärnor, hjälp djuren hem och ordna en dansfest. Ett 3D-spel på svenska.">
+<meta name="description" content="Bygg en egen robot, lek i parken, samla stjärnor, hjälp djuren hem och ordna en dansfest. Ett 3D-spel på svenska.">
 <meta name="theme-color" content="#9ee2f7">
 <link rel="icon" href="data:,">
 <style>/*CSS*/</style>
@@ -14,7 +14,7 @@
 <canvas id="world" aria-label="Din robot i 3D"></canvas>
 <header>
 <h1><i data-i="logo"></i>Robotverkstan</h1>
-<button id="back" class="pill" hidden><i data-i="left"></i>Bygg</button>
+<button id="back" class="pill" hidden><i data-i="left"></i>Verkstan</button>
 <div class="toolbar">
 <button id="garage" class="round" aria-label="Mina robotar" title="Mina robotar"><i data-i="garage"></i></button>
 <button id="stars" class="pill" aria-label="Välj bana"><i data-i="star"></i><span id="score">0 / 20</span></button>
@@ -42,8 +42,20 @@
 <div id="parts"></div>
 <div class="row"><h3 id="paintLabel">Färg</h3><button id="link" aria-pressed="true"><i data-i="check"></i>Hela roboten</button></div>
 <div id="colors"></div>
-<div id="startGames"><button class="primary" id="go"><i data-i="star"></i>Stjärnjakt</button><button class="primary" id="animals"><i data-i="paw"></i>Hjälp djur</button></div>
+<div id="startGames"><button class="primary" id="go"><i data-i="star"></i>Stjärnjakt</button><button class="primary" id="animals"><i data-i="paw"></i>Hjälp djur</button><button class="primary" id="park"><i data-i="blocks"></i>Lekpark</button></div>
 </section>
+<section id="parkPanel" class="panel" hidden>
+ <div class="row"><button id="layouts" class="mini" aria-label="Välj lekplats"><i data-i="grid"></i></button><h2 id="parkName">Lekpark</h2><span id="scoreBall"><i data-i="goal"></i><span id="goals">0</span></span></div>
+ <div id="parkTip" aria-live="polite"></div>
+ <div id="parkPlay">
+ <div id="drive"></div>
+ <div id="powers"><button id="leap"><i data-i="jump"></i>Hoppa</button><button id="pull" aria-pressed="false"><i data-i="magnet"></i><span>Magnet</span></button></div>
+ </div>
+ <div id="tools" hidden></div>
+ <div id="parkActions"><button id="editPark"><i data-i="blocks"></i>Bygg</button><button id="rebuild"><i data-i="redo"></i>Återställ</button></div>
+ <button id="parkHelp"><i data-i="help"></i>Så spelar du</button>
+</section>
+
 <section id="play" class="panel" hidden>
 <div id="mission"><button class="mini" id="levels" aria-label="Välj bana"><i data-i="grid"></i></button><div><small id="levelNum"></small><h2 id="levelName"></h2></div></div>
 <div id="progress"></div>
